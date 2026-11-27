@@ -43,9 +43,11 @@ lemma mem_part_exist_of [DecidableEq ι] (i : ι) (x : part R β i) :
 
 end
 
+end DirectSum
+
 section
 
-variable {R A ι : Type*} [CommRing R] [Ring A] [Algebra R A] (F : ι → Submodule R A)
+variable {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (F : ι → Submodule R A)
 
 lemma DFinsupp.lsum_subtype_coe [DecidableEq ι] [AddMonoid ι] (x : Π₀ i, F i)
     [(i : ι) → (x : ↥(F i)) → Decidable (x ≠ 0)] (p : ι → Prop) [DecidablePred p] :
@@ -58,5 +60,3 @@ lemma DFinsupp.lsum_subtype_coe [DecidableEq ι] [AddMonoid ι] (x : Π₀ i, F 
   exact Finset.sum_congr (by grind) (by grind)
 
 end
-
-end DirectSum

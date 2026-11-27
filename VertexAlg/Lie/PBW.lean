@@ -6,13 +6,16 @@ Authors: Scott Carnahan
 
 module
 
-public import Mathlib.Algebra.Lie.Loop
-public import Mathlib.Data.List.Sort
-public import Mathlib.Data.List.ToFinsupp
-public import Mathlib.Data.Sym.Sym2
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
+public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import VertexAlg.toMathlib.DirectSum
+
+import Mathlib.Algebra.Lie.Basic
+import Mathlib.Algebra.MvPolynomial.Basic
+import Mathlib.Data.Sym.Sym2
+import VertexAlg.toMathlib.Filtration
+import VertexAlg.toMathlib.ReesAlgebra
 
 /-!
 ## Attempt at PBW
@@ -56,78 +59,6 @@ Lemma C, since the homogeneous component is `t`, `t` lies in `(SymmetricAlgebra.
 @[expose] public section
 
 variable {ι σ A B R L M N : Type*}
-
-section filtration
-
-variable [AddCommMonoid ι] [PartialOrder ι] [CommSemiring R]
-  [Semiring A] [Algebra R A] (F : ι → Submodule R A)
-
-open DirectSum
-
-lemma isRingFiltration_of_graded [AddLeftMono ι] [SetLike.GradedMonoid F] :
-    IsRingFiltration (fun i ↦ ⨆ j ≤ i, F j) (fun i ↦ ⨆ j < i, F j) where
-  mono _ _ h := biSup_mono fun _ hk ↦ hk.trans h
-  is_le h := biSup_mono fun _ hk ↦ hk.trans_lt h
-  is_sup _ _ h :=
-    iSup₂_le fun k hk ↦ (le_iSup₂ (f := fun j (_ : j ≤ k) ↦ F j) k le_rfl).trans (h k hk)
-  one_mem := le_iSup₂ (f := fun j (_ : j ≤ 0) ↦ F j) 0 le_rfl (SetLike.one_mem_graded F)
-  mul_mem {i j} _ _ hx hy := by
-    suffices (⨆ k ≤ i, F k) * (⨆ l ≤ j, F l) ≤ ⨆ m ≤ i + j, F m from
-      this (Submodule.mul_mem_mul hx hy)
-    simp_rw [Submodule.iSup_mul, Submodule.mul_iSup, iSup_le_iff]
-    exact fun k hk l hl ↦ le_iSup₂_of_le (k + l) (add_le_add hk hl)
-      (Submodule.mul_le.mpr fun _ ha _ hb ↦ SetLike.mul_mem_graded ha hb)
-
-end filtration
-
-namespace Submodule
-
-variable [Semiring R] [AddCommMonoid N] [Module R N]
-
-open DFinsupp
-
-variable [DecidableEq ι]
-
-theorem biSup_eq_range_dfinsupp_lsum' (R' : Type*) [Semiring R'] [Module R' N]
-    [SMulCommClass R R' N] (p : ι → Prop) [DecidablePred p] (S : ι → Submodule R N) :
-    ⨆ (i) (_ : p i), S i =
-      LinearMap.range (LinearMap.comp
-        (DFinsupp.lsum R' (fun i => (S i).subtype))
-          (DFinsupp.filterLinearMap R _ p)) := by
-  apply le_antisymm
-  · refine iSup₂_le fun i hi y hy => ⟨DFinsupp.single i ⟨y, hy⟩, ?_⟩
-    rw [LinearMap.comp_apply, filterLinearMap_apply, filter_single_pos _ _ hi]
-    simp only [lsum_apply_apply, sumAddHom_single, LinearMap.toAddMonoidHom_coe, coe_subtype]
-  · rintro x ⟨v, rfl⟩
-    refine dfinsuppSumAddHom_mem _ _ _ fun i _ => ?_
-    refine mem_iSup_of_mem i ?_
-    by_cases hp : p i
-    · simp [hp]
-    · simp [hp]
-
-theorem mem_biSup_iff_exists_dfinsupp' (R' : Type*) [Semiring R'] [Module R' N]
-    [SMulCommClass R R' N] (p : ι → Prop) [DecidablePred p] (S : ι → Submodule R N)
-    (x : N) :
-    (x ∈ ⨆ (i) (_ : p i), S i) ↔
-      ∃ f : Π₀ i, S i,
-        DFinsupp.lsum R' (fun i => (S i).subtype) (f.filter p) = x :=
-  SetLike.ext_iff.mp (biSup_eq_range_dfinsupp_lsum' R' p S) x
-
-
-end Submodule
-
-section
-
-variable {ι A σ : Type*} [Preorder ι] [CompleteLattice σ] [SetLike σ A]
-  (F : ι → σ) (F_lt : outParam <| ι → σ) [IsFiltration F F_lt]
-
-lemma IsFiltration.f_lt_eq_sup (i : ι) :
-    F_lt i = ⨆ j < i, F j :=
-  le_antisymm_iff.mpr ⟨IsFiltration.is_sup (F := F) (⨆ j < i, F j) i fun j h ↦
-    le_iSup₂_of_le j h (le_refl F j),
-    iSup₂_le fun _ h ↦ IsFiltration.is_le h⟩
-
-end
 
 open DirectSum
 
@@ -204,7 +135,7 @@ section
 
 variable [PartialOrder ι]
 
-lemma mul_mem_f_lt [AddCommMonoid ι] [AddRightStrictMono ι]
+lemma mul_mem_f_lt_left [AddCommMonoid ι] [AddRightStrictMono ι]
     [IsRingFiltration F F_lt] (i j : ι) {x y : A} (hx : x ∈ F_lt i) (hy : y ∈ F j) :
     x * y ∈ F_lt (i + j) := by
   classical
@@ -219,23 +150,6 @@ lemma mul_mem_f_lt [AddCommMonoid ι] [AddRightStrictMono ι]
       exact (Submodule.mem_toAddSubgroup (F_lt (i + j))).mp
         (this (SetLike.mul_mem_graded (Submodule.coe_mem (f k)) hy))
     exact IsFiltration.is_le <| add_lt_add_left hk j
-  · simp [hk]
-
-lemma mul_mem_f_lt' [AddCommMonoid ι] [AddLeftStrictMono ι]
-    [IsRingFiltration F F_lt] (i j : ι) {x y : A} (hx : x ∈ F i) (hy : y ∈ F_lt j) :
-    x * y ∈ F_lt (i + j) := by
-  classical
-  rw [IsFiltration.f_lt_eq_sup F F_lt j, Submodule.mem_biSup_iff_exists_dfinsupp' R] at hy
-  obtain ⟨f, hf⟩ := hy
-  rw [← hf, DFinsupp.lsum_subtype_coe, DFinsupp.sum, Finset.mul_sum]
-  refine Submodule.sum_mem (F_lt (i + j)) ?_
-  intro k _
-  by_cases hk : k < j
-  · simp only [hk, ↓reduceIte]
-    suffices F (i + k) ≤ F_lt (i + j) by
-      exact (Submodule.mem_toAddSubgroup (F_lt (i + j))).mp
-        (this (SetLike.mul_mem_graded hx (Submodule.coe_mem (f k))))
-    refine IsFiltration.is_le <| add_lt_add_right hk i
   · simp [hk]
 
 end
@@ -279,14 +193,17 @@ lemma toReesPart_apply [DecidableEq ι] (i : ι) (a : F i) :
 
 variable [PartialOrder ι] [AddCommMonoid ι] [IsOrderedCancelAddMonoid ι] [IsRingFiltration F F_lt]
 
+omit [IsOrderedCancelAddMonoid ι] in
+lemma reesPart_mul_mem [DecidableEq ι] {i j : ι} (a : reesPart F i) (b : reesPart F j) :
+    a.1 * b.1 ∈ reesPart F (i + j) := by
+  obtain ⟨_, ha⟩ := mem_part_exist_of R (fun i ↦ F i) i a
+  obtain ⟨_, hb⟩ := mem_part_exist_of R (fun i ↦ F i) j b
+  rw [← ha, ← hb, of_mul_of]
+  simp [reesPart, part, lof_eq_of, exists_apply_eq_apply]
+
 instance [DecidableEq ι] :
     GradedMonoid.GMul (fun (i : ι) ↦ (reesPart F i)) where
-  mul {i j} a b := by
-    refine ⟨a.1 * b.1, ?_⟩
-    obtain ⟨_, ha⟩ := mem_part_exist_of R (fun i ↦ F i) i a
-    obtain ⟨_, hb⟩ := mem_part_exist_of R (fun i ↦ F i) j b
-    rw [← ha, ← hb, of_mul_of]
-    simp [reesPart, part, lof_eq_of, exists_apply_eq_apply]
+  mul a b := ⟨a.1 * b.1, reesPart_mul_mem F F_lt a b⟩
 
 noncomputable instance [DecidableEq ι] : GradedAlgebra (reesPart F) where
   one_mem := by
@@ -310,29 +227,22 @@ noncomputable instance [DecidableEq ι] : GradedAlgebra (reesPart F) where
     induction x using DirectSum.induction_on with
     | zero => simp
     | of i x =>
-      simp only [coeAddMonoidHom_of]
       ext j k
-      simp only [map_apply, AddMonoidHom.coe_ofClass, toReesPart_apply, SetLike.coe_eq_coe]
+      simp only [coeAddMonoidHom_of, map_apply, AddMonoidHom.coe_ofClass, toReesPart_apply,
+        SetLike.coe_eq_coe]
       by_cases hij : i = j
-      · rw [← hij]
-        simp only [of_eq_same]
+      · rw [← hij, of_eq_same]
         by_cases hik : i = k
-        · rw [← hik]
-          simp
-        · rw [zero_of_mem_reesPart_of_ne F hik, zero_of_mem_reesPart_of_ne F hik]
-          · obtain ⟨x, hx⟩ := x
-            exact hx
-          · refine (mem_reesPart_iff_exists F i _).mpr ?_
-            use x.val i
-      · obtain ⟨x, hx⟩ := x
-        rw [of_eq_of_ne i j _ (Ne.symm hij), zero_of_mem_reesPart_of_ne F hij]
-        · simp
-        · exact hx
+        · rw [← hik, of_eq_same]
+        · rw [zero_of_mem_reesPart_of_ne F hik <| (mem_reesPart_iff_exists F i _).mpr
+            (by use x.val i), zero_of_mem_reesPart_of_ne F hik x.2]
+      · simp [of_eq_of_ne i j _ (Ne.symm hij), zero_of_mem_reesPart_of_ne F hij x.2]
     | add x y hx hy => simp [hx, hy]
 
-/-
-def reesIdeal [DecidableEq ι] : Ideal (reesAlg F) where
-  carrier x := ∀ i, (x i).val ∈ F_lt i
+/-- The homogeneous ideal in the Rees algebra whose quotient produces the associated graded
+algebra. -/
+def reesIdeal [DecidableEq ι] : HomogeneousIdeal (reesPart F) where
+  carrier := {x | ∀ i, (x i).val ∈ F_lt i}
   add_mem' {a b} ha hb i := by
     rw [DirectSum.add_apply, Submodule.coe_add]
     exact (Submodule.add_mem_iff_left (F_lt i) (hb i)).mpr (ha i)
@@ -341,26 +251,65 @@ def reesIdeal [DecidableEq ι] : Ideal (reesAlg F) where
     induction a using DirectSum.induction_on with
     | zero => simp
     | of j x =>
-      induction b using DirectSum.induction_on generalizing x with
-      | zero => simp
-      | of k y =>
-        simp only [smul_eq_mul]
-        by_cases hijk : j + k = i
-        · rw [← hijk]
-          apply mul_mem_f_lt' F F_lt j k
-        sorry
-      | add y z hy hz =>
-        simp only [smul_eq_mul] at hy hz
-        rw [smul_eq_mul, mul_add, DirectSum.add_apply, Submodule.coe_add]
-        (refine Submodule.add_mem (F_lt _) ?_ ?_)
-        · apply hy
-
-
+      classical
+      rw [← DirectSum.sum_support_of b, Finset.smul_sum, DirectSum.sum_apply, Submodule.coe_sum]
+      refine sum_mem fun k hk ↦ ?_
+      by_cases hijk : j + k = i
+      · rw [smul_eq_mul, ← hijk, of_mul_of, of_eq_same]
+        exact mul_mem_f_lt_right F F_lt j k x.2 (h k)
+      · rw [smul_eq_mul, of_mul_of, of_eq_of_ne (j + k) i]
+        · exact (Submodule.Quotient.mk_eq_zero (F_lt i)).mp rfl
+        · exact Ne.symm hijk
     | add x y hx hy =>
       simp only [smul_eq_mul] at hx hy
       simp only [smul_eq_mul, add_mul, DirectSum.add_apply, Submodule.coe_add]
       exact (Submodule.add_mem_iff_left (F_lt i) hy).mpr hx
--/
+  is_homogeneous' := by
+    refine (Ideal.isHomogeneous_iff_subset_iInter (reesPart F) _).mpr ?_
+    intro x hx
+    simp only [Submodule.coe_set_mk, AddSubmonoid.coe_set_mk, AddSubsemigroup.coe_set_mk,
+      Set.mem_ofPred_eq] at hx ⊢
+    simp only [Set.preimage_ofPred_eq, GradedRing.proj_apply, Set.mem_iInter, Set.mem_ofPred_eq]
+    intro i j
+    classical
+    rw [← DirectSum.sum_support_of x, decompose_sum, DirectSum.sum_apply,
+      AddSubmonoidClass.coe_finsetSum, DirectSum.sum_apply, Submodule.coe_sum]
+    refine sum_mem fun k hk ↦ ?_
+    rw [← toReesPart_apply, decompose_coe, coe_of_apply]
+    by_cases hki : k = i
+    · simp only [hki, ↓reduceIte, toReesPart_apply]
+      rw [coe_of_apply]
+      by_cases hkj : k = j
+      · simp only [← hkj, ↓reduceIte, hx k]
+      · simp [hkj]
+    · simp [hki]
+
+section
+
+variable [DecidableEq ι] [AddMonoid ι] [CommSemiring R] [Semiring A] [Algebra R A]
+variable (𝒜 : ι → Submodule R A)
+
+/-- A graded algebra congruence is a ring-theoretic congruence that only relates homogeneous
+elements of the same degree. -/
+structure GradedAlgebraCon (r : A → A → Prop) extends RingCon A where
+  degree : ∀ {i j x y}, x ∈ 𝒜 i → x ≠ 0 → y ∈ 𝒜 j → r x y → i = j
+
+-- show that quotient by GradedAlgebraCon is graded...
+
+
+variable {A : Type*} [Semiring A]
+variable [SetLike σ A] [AddSubmonoidClass σ A] (𝒜 : ι → σ)
+variable [DecidableEq ι] [GradedRing 𝒜]
+variable (I : Ideal A)
+
+
+
+/-def homogeneousQuotient (hI : Ideal.IsHomogeneous 𝒜 I) : ι → Type* :=
+  fun i ↦ (𝒜 i) ⧸ (𝒜 i ⊓ I)-/
+
+
+end
+
 
 /-- The multiplication on filtered pieces -/
 def filteredMul (i j : ι) : F i →ₗ[R] F j →ₗ[R] F (i + j) where
@@ -375,7 +324,7 @@ lemma mem_lt_of_mul_left (i j : ι) {x y : A} (hx : x ∈ F i) (hxlt : x ∈ F_l
     (hy : y ∈ F j) :
     (filteredMul F F_lt i j ⟨x, hx⟩ ⟨y, hy⟩).val ∈ F_lt (i + j) := by
   simp only [filteredMul, LinearMap.coe_mk, AddHom.coe_mk]
-  exact mul_mem_f_lt F F_lt _ _ hxlt hy
+  exact mul_mem_f_lt_left F F_lt _ _ hxlt hy
 
 /-- part of the multiplication on the associated graded -/
 noncomputable def mulQuotient (i j : ι) :
@@ -393,7 +342,7 @@ lemma submodule_le_mulQuotient (i j : ι) :
   ext y
   simp only [mulQuotient, filteredMul, LinearMap.compr₂_apply, LinearMap.coe_mk, AddHom.coe_mk,
     Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-  exact mul_mem_f_lt F F_lt i j hx y.2
+  exact mul_mem_f_lt_left F F_lt i j hx y.2
 
 lemma submodule_le_flip_mulQuotient (i j : ι) :
     (F_lt j).submoduleOf (F j) ≤ (mulQuotient F F_lt i j).flip.ker := by
@@ -402,7 +351,7 @@ lemma submodule_le_flip_mulQuotient (i j : ι) :
   simp only [mulQuotient, filteredMul, LinearMap.flip_apply, LinearMap.compr₂_apply,
     LinearMap.coe_mk, AddHom.coe_mk, Submodule.mkQ_apply, LinearMap.zero_apply,
     Submodule.Quotient.mk_eq_zero]
-  exact mul_mem_f_lt' F F_lt i j y.2 hx
+  exact mul_mem_f_lt_right F F_lt i j y.2 hx
 
 @[simps]
 noncomputable instance : GradedMonoid.GMul (gradedPart F F_lt) where
