@@ -274,17 +274,19 @@ noncomputable def emb2 {ι : Type*} {Γ : ι → Type*} [∀ i, Zero (Γ i)] (i 
 /-- Apply a heterogeneous vertex operator to a formal power series whose support is orthogonal to
 the coordinate of the operator. -/
 @[simps]
-def applyPi {ι : Type*} [DecidableEq ι] {Γ : ι → Type*} (s : Finset ι)
-    (i : ι) (h : i ∉ s) [PartialOrder (Γ i)] (A : HVertexOperator (Γ i) R V W) :
+def applyPi {ι : Type*} {Γ : ι → Type*} (s : Finset ι) (i : ι) (h : i ∉ s) [PartialOrder (Γ i)]
+    (A : HVertexOperator (Γ i) R V W) :
     ((Π j ∈ s, Γ j) → V) →ₗ[R] ((Π j ∈ s.cons i h, Γ j) → W) where
   toFun x := fun g ↦
     A.coeff (g i (Finset.mem_cons_self i s)) (x (fun j hj ↦ g j (Finset.mem_cons_of_mem hj)))
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
+/-- Given a formal series on a Pi ordered group, applying a heterogeneous vertex operator to one of
+the coordinates yields a formal series where the Pi ordered group is on an augmented set. -/
 @[simps]
-def applyLexPi {ι : Type*} [DecidableEq ι] {Γ : ι → Type*} (s : Finset ι) (i j : ι) (hi : i ∉ s)
-    (hj : j ∉ s) (hij : i ≠ j) [PartialOrder (Γ i)] [PartialOrder (Γ j)]
+def applyLexPi {ι : Type*} {Γ : ι → Type*} (s : Finset ι) (i j : ι) (hi : i ∉ s) (hj : j ∉ s)
+    (hij : i ≠ j) [PartialOrder (Γ i)] [PartialOrder (Γ j)]
     (A : HVertexOperator (Γ i ×ₗ Γ j) R V W) :
     ((Π k ∈ s, Γ k) → V) →ₗ[R] ((Π k ∈ (s.cons i hi).cons j (by grind), Γ k) → W) where
   toFun x := fun g ↦
@@ -491,9 +493,9 @@ theorem lexComp_apply_apply_apply_coeff (A : HVertexOperator Γ R V W) (B : HVer
       A.coeff (ofLex g).2 (B.coeff (ofLex g).1 u) := by
   rfl
 
-lemma applyPi_applyPi {ι : Type*} [DecidableEq ι] {Γ : ι → Type*} (s : Finset ι) (i j : ι)
-    (hi : i ∉ s) (hj : j ∉ s) (hij : i ≠ j) [PartialOrder (Γ i)] [PartialOrder (Γ j)]
-    (A : HVertexOperator (Γ i) R U V) (B : HVertexOperator (Γ j) R V W) (x : (Π k ∈ s, Γ k) → U) :
+lemma applyPi_applyPi {ι : Type*} {Γ : ι → Type*} (s : Finset ι) (i j : ι) (hi : i ∉ s) (hj : j ∉ s)
+    (hij : i ≠ j) [PartialOrder (Γ i)] [PartialOrder (Γ j)] (A : HVertexOperator (Γ i) R U V)
+    (B : HVertexOperator (Γ j) R V W) (x : (Π k ∈ s, Γ k) → U) :
     applyPi (s.cons i hi) j (by grind) B (applyPi s i hi A x) =
       applyLexPi s i j hi hj hij (lexComp B A) x := by
   ext; simp
@@ -522,7 +524,7 @@ def LexResLeft (g' : Γ₁) : HVertexOperator (Γ₁ ×ₗ Γ) R V W →ₗ[R] H
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-theorem coeff_ResLeft (A : HVertexOperator (Γ₁ ×ₗ Γ) R V W) (g' : Γ₁) (g : Γ) :
+theorem coeff_LexResLeft (A : HVertexOperator (Γ₁ ×ₗ Γ) R V W) (g' : Γ₁) (g : Γ) :
     coeff (LexResLeft g' A) g = coeff A (toLex (g', g)) :=
   rfl
 
@@ -552,6 +554,7 @@ def ResRight.linearMap (g' : Γ₁) :
 end Products
 
 end HVertexOperator
+
 section PiLex
 /-! 2025-7-20
 I need some API for dealing with embeddings of the form `V((z))((w)) ↪ V⟦z, z⁻¹, w, w⁻¹⟧` and three-
@@ -750,20 +753,19 @@ end binomialPow
 
 end HVertexOperator
 
-section HStateField
+section VertexProduct
 
-variable (Γ R U₀ U₁ U₂ V W : Type*) [CommRing R] [AddCommGroup U₀] [Module R U₀] [AddCommGroup U₁]
+variable (R Γ U₀ U₁ U₂ V W : Type*) [CommRing R] [AddCommGroup U₀] [Module R U₀] [AddCommGroup U₁]
   [Module R U₁] [AddCommGroup U₂] [Module R U₂] [AddCommGroup V] [Module R V] [AddCommGroup W]
   [Module R W]
 
-/-- A heterogeneous state-field map is a linear map from a vector space `U` to the space of
-heterogeneous fields (or vertex operators) from `V` to `W`.  Equivalently, it is a bilinear map
-`U →ₗ[R] V →ₗ[R] HahnModule Γ R W`.  When `Γ = ℤ` and `U = V = W`, then the multiplication map in a
-vertex algebra has this form, but in other cases, we use this for module structures and intertwining
+/-- A vertex product is a bilinear map into a Hahn series module of the form
+`U₀ →ₗ[R] V →ₗ[R] HahnModule Γ R W`.  When `Γ = ℤ` and `U₀ = V = W`, then the multiplication map in
+a vertex algebra has this form, but it also generalizes to module structures and intertwining
 operators. -/
-abbrev HStateFieldMap [PartialOrder Γ] := U₀ →ₗ[R] HVertexOperator Γ R V W
+abbrev vertexProduct [PartialOrder Γ] := U₀ →ₗ[R] HVertexOperator Γ R V W
 
-namespace HStateField
+namespace vertexProduct
 
 section
 
@@ -776,8 +778,8 @@ open scoped HahnModule
 /-!
 /-- A semilinear equivalence between state field maps induced by additive order isomorphisms. -/
 def equivDomain :
-    HStateFieldMap Γ₁ R U₀ V W ≃ₛₗ[(HahnSeries.equivDomainRingHom (Γ := Γ) (R := R) f).toRingHom]
-      HStateFieldMap Γ₁' R U₀ V W :=
+    vertexProduct Γ₁ R U₀ V W ≃ₛₗ[(HahnSeries.equivDomainRingHom (Γ := Γ) (R := R) f).toRingHom]
+      vertexProduct Γ₁' R U₀ V W :=
   ((LinearEquiv.congrSemilinear (R := R) (M := U₀) (R₂ := HahnSeries Γ R)
     (M₂ := HVertexOperator Γ₁ R V W) (σ₂ := HahnSeries.C) (by simp)).trans
     (LinearEquiv.semiCongrRight (HahnSeries.C) (σ₃ := HahnSeries.C)
@@ -786,14 +788,14 @@ def equivDomain :
       (M₂ := HVertexOperator Γ₁' R V W) (σ₂ := HahnSeries.C) (by simp)).symm
 set_option backward.isDefEq.respectTransparency false in
 @[simp]
-theorem equivDomain_apply_apply (Y : HStateFieldMap Γ₁ R U₀ V W) (u : U₀) (v : V) :
+theorem equivDomain_apply_apply (Y : vertexProduct Γ₁ R U₀ V W) (u : U₀) (v : V) :
     equivDomain Γ R U₀ V W f f₁ Y u v =
       HahnModule.equivDomainModuleHom f f₁ (Y u v) := by
   dsimp [equivDomain]
   erw [HVertexOperator.equivDomainSemi_apply_apply]
 set_option backward.isDefEq.respectTransparency false in
 @[simp]
-theorem equivDomain_symm_apply_apply (Y : HStateFieldMap Γ₁' R U₀ V W) (u : U₀) (v : V) :
+theorem equivDomain_symm_apply_apply (Y : vertexProduct Γ₁' R U₀ V W) (u : U₀) (v : V) :
     (equivDomain Γ R U₀ V W f f₁).symm Y u v =
       (HahnModule.equivDomainModuleHom f f₁).symm (Y u v) := by
   dsimp [equivDomain]
@@ -801,7 +803,7 @@ theorem equivDomain_symm_apply_apply (Y : HStateFieldMap Γ₁' R U₀ V W) (u :
 -/
 end
 
-theorem compLeft_isPWO {Γ} [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R V U₂ W)
+theorem iterate_isPWO {Γ} [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : vertexProduct R Γ V U₂ W)
     (x : HahnModule Γ₁ R V) (u₂ : U₂) :
     (fun (g : Γ₁ ×ₗ Γ) ↦ ((HahnModule.of R).symm
       (Y₁ (((HahnModule.of R).symm x).coeff (ofLex g).1) u₂)).coeff (ofLex g).2).support.IsPWO := by
@@ -818,17 +820,18 @@ theorem compLeft_isPWO {Γ} [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStat
 variable {Γ}
 
 set_option backward.isDefEq.respectTransparency false in
-/-- Composition of state-field maps by left-insertion. In traditional notation, if `Y₁(-,z)` and
-`Y₂(-,w)` are state-field maps, then this is `Y₁(Y₂(u₀,w)u₁,z)u₂`. -/
+/-- Composition of vertex products by left-insertion. This is often called "iteration" in the
+literature. In traditional notation, if `Y₁(-,z)` and `Y₂(-,w)` are vertex products, then this is
+`Y₁(Y₂(u₀,w)u₁,z)u₂`. -/
 @[simps!]
-def compLeft [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R V U₂ W)
-    (Y₂ : HStateFieldMap Γ₁ R U₀ U₁ V) :
-    U₀ →ₗ[R] U₁ →ₗ[R] U₂ →ₗ[R] HahnModule (Γ₁ ×ₗ Γ) R W where
+def iterate [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : vertexProduct R Γ V U₂ W)
+    (Y₂ : vertexProduct R Γ₁ U₀ U₁ V) :
+    U₀ →ₗ[R] vertexProduct R (Γ₁ ×ₗ Γ) U₁ U₂ W where
   toFun u₀ := {
     toFun u₁ := {
       toFun u₂ := (HahnModule.of R) ⟨fun (g : Γ₁ ×ₗ Γ) ↦ ((HahnModule.of R).symm
         (Y₁ (((HahnModule.of R).symm (Y₂ u₀ u₁)).coeff (ofLex g).1) u₂)).coeff (ofLex g).2,
-          compLeft_isPWO R U₂ V W Y₁ (Y₂ u₀ u₁) u₂⟩
+          iterate_isPWO R U₂ V W Y₁ (Y₂ u₀ u₁) u₂⟩
       map_add' _ _ := by ext; simp
       map_smul' _ _ := by ext; simp }
     map_add' _ _ := by ext; simp
@@ -838,13 +841,13 @@ def compLeft [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R 
 
 /-
 /-- Composition of state-field maps with reversed variable order. -/
-def CompLeftRev [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R V U₂ W)
-    (Y₂ : HStateFieldMap Γ₁ R U₀ U₁ V) :
+def CompLeftRev [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : vertexProduct Γ R V U₂ W)
+    (Y₂ : vertexProduct Γ₁ R U₀ U₁ V) :
     U₀ →ₗ[R] U₁ →ₗ[R] HVertexOperator (Γ ×ᵣ Γ₁) R U₂ W :=
   LinearMap.compr₂ (compLeft R U₀ U₁ U₂ V W Y₁ Y₂)
     (HVertexOperator.lexRevEquivBase (R := R) (V := U₂) (W := W) Γ₁ Γ).toLinearMap
 -/
-theorem compRight_isPWO {Γ} [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R U₀ V W)
+theorem compRight_isPWO {Γ} [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : vertexProduct R Γ U₀ V W)
     (u₀ : U₀) (x : HahnModule Γ₁ R V) :
     (Function.support fun (g : Γ₁ ×ₗ Γ) ↦ ((HahnModule.of R).symm
       ((Y₁ u₀) (((HahnModule.of R).symm x).coeff (ofLex g).1))).coeff (ofLex g).2).IsPWO := by
@@ -859,12 +862,13 @@ theorem compRight_isPWO {Γ} [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HSta
     exact HahnSeries.isPWO_support _
 
 set_option backward.isDefEq.respectTransparency false in
-/-- Composition of state-field maps by right-insertion. In traditional notation, if `Y₁(-,z)` and
-`Y₂(-,w)` are state-field maps, then this is `Y₁(u₀,z)Y₂(u₁,w)u₂`. -/
+/-- Composition of state-field maps by right-insertion. This is typically called "composition" in
+the literature. In traditional notation, if `Y₁(-,z)` and `Y₂(-,w)` are vertex products, then this
+is `Y₁(u₀,z)Y₂(u₁,w)u₂`. -/
 @[simps!]
-def compRight [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R U₀ V W)
-    (Y₂ : HStateFieldMap Γ₁ R U₁ U₂ V) :
-    U₀ →ₗ[R] U₁ →ₗ[R] U₂ →ₗ[R] HahnModule (Γ₁ ×ₗ Γ) R W where
+def comp [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : vertexProduct R Γ U₀ V W)
+    (Y₂ : vertexProduct R Γ₁ U₁ U₂ V) :
+    U₀ →ₗ[R] vertexProduct R (Γ₁ ×ₗ Γ) U₁ U₂ W where
   toFun u₀ := {
     toFun u₁ := {
       toFun u₂ := (HahnModule.of R) ⟨fun (g : Γ₁ ×ₗ Γ) ↦ ((HahnModule.of R).symm
@@ -877,15 +881,37 @@ def compRight [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
-theorem compRight_eq_lexComp [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : HStateFieldMap Γ R U₀ V W)
-    (Y₂ : HStateFieldMap Γ₁ R U₁ U₂ V) (u₀ : U₀) (u₁ : U₁) (u₂ : U₂) :
-    compRight R U₀ U₁ U₂ V W Y₁ Y₂ u₀ u₁ u₂ = HVertexOperator.lexComp (Y₁ u₀) (Y₂ u₁) u₂ := by
+set_option backward.isDefEq.respectTransparency false in
+/-- Problem with instBaseModule in HahnSeries/Multiplication - the underlying SMulZeroClass
+is not reducibly defeq to instBaseSMulZeroClass -/
+def comp' [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : vertexProduct R Γ U₀ V W)
+    (Y₂ : vertexProduct R Γ₁ U₁ U₂ V) :
+    U₀ →ₗ[R] vertexProduct R (Γ₁ ×ₗ Γ) U₁ U₂ W where
+  toFun u₀ := {
+    toFun u₁ := {
+      toFun u₂ := HVertexOperator.lexComp (Y₁ u₀) (Y₂ u₁) u₂
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
+    map_add' _ _ := by ext; simp
+    map_smul' _ _ := by ext;  simp }
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+/-simp only [map_smul, LinearMap.smul_apply,
+      HVertexOperator.coeff_apply_apply, LinearMap.coe_mk, AddHom.coe_mk, HahnModule.of_symm_smul,
+      HahnSeries.coeff_smul, HVertexOperator.lexComp_apply_apply_apply_coeff, RingHom.id_apply,
+      Pi.smul_apply]
+-/
+
+
+theorem compRight_eq_lexComp [PartialOrder Γ] [PartialOrder Γ₁] (Y₁ : vertexProduct R Γ U₀ V W)
+    (Y₂ : vertexProduct R Γ₁ U₁ U₂ V) (u₀ : U₀) (u₁ : U₁) (u₂ : U₂) :
+    comp R U₀ U₁ U₂ V W Y₁ Y₂ u₀ u₁ u₂ = HVertexOperator.lexComp (Y₁ u₀) (Y₂ u₁) u₂ := by
   ext
-  simp [compRight, HVertexOperator.lexComp]
+  simp [comp, HVertexOperator.lexComp]
 
-end HStateField
+end vertexProduct
 
-end HStateField
+end VertexProduct
 
 namespace HVertexOperator
 

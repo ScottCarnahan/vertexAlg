@@ -117,12 +117,6 @@ lemma apply_apply (a b c : V) (m n : ℤ) :
     have : ((Y (R := R) a)[[i]]) c = 0 := ncoeff_zero_if_neg_order_leq Y a c i (by lia)
     simp [this]
 
--- show that the Borcherds identity everywhere follows from holding on two independent hyperplanes.
-
-
-
-
-
 --lemma apply_neg_unit {R V : Type*} [CommRing R] [AddCommGroupWithOne V] [VertexAlgebra R V]
 --    (v : V) {k : ℤ} (hk : k ≤ -1) : ((VertexAlgebra.Y (R := R) v)[[k]]) (1 : V) = 0 := by
 

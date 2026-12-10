@@ -8,9 +8,12 @@ module
 public import VertexAlg.VertexBasic.VertexOperator
 
 /-!
-# State-field correspondences
-In this file we introduce state-field correspondences prove some basic results about them.
+# Vertex products
+In this file we introduce vertex products, as bilinear maps to Hahn series modules. These are also
+known as state-field correspondences in the physics literature.
 ## Definitions
+ * `vertexProduct` : This is a heterogeneous multiplication structure that generalizes the product
+   in a vertex algebra. It has the form `U →ₗ[R] V →ₗ[R] W⟦Γ⟧`
  * `VertexAlg.stateField` : This is the left-multiplication structure in a vertex algebra, sometimes
    called a state-field correspondence. It is fundamentally a linear map `V →ₗ[R] V →ₗ[R] V((z))`.
  * Borcherds identity sums: These are composites of vertex operators multiplied by binomial powers.
@@ -32,7 +35,7 @@ Borcherds
 
 @[expose] public section
 
-/-- The multiplication in a vertex algebra. -/
+/-- Remove this and replace it with vertexProduct -/
 abbrev stateField (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V] :=
   V →ₗ[R] VertexOperator R V
 
@@ -93,12 +96,16 @@ theorem coeff_ne_zero_at_order (a b : V) (h : Y a b ≠ 0) :
     HVertexOperator.coeff (Y a) (Y.order a b) b ≠ 0 :=
   HahnSeries.coeff_order_eq_zero.not.mpr h
 
-theorem ncoeff_zero_if_neg_order_leq (a b : V) (n : ℤ) (h : -Y.order a b ≤ n) :
+theorem ncoeff_zero_of_neg_order_leq (a b : V) (n : ℤ) (h : -Y.order a b ≤ n) :
     (Y a).ncoeff n b = 0 := by
   rw [ncoeff]
   refine coeff_eq_zero_of_lt_order Y a b (-n-1) ?_
   rw [Int.sub_one_lt_iff, neg_le]
   exact h
+
+theorem ncoeff_zero_of_nonneg_add_order (a b : V) (n : ℤ) (h : 0 ≤ n + Y.order a b) :
+    (Y a).ncoeff n b = 0 :=
+  ncoeff_zero_of_neg_order_leq Y a b n (by lia)
 
 theorem ncoeff_ne_zero_at_neg_order_minus_one (a b : V) (h : Y a b ≠ 0) :
     (Y a).ncoeff (-Y.order a b - 1) b ≠ 0 := by
@@ -161,203 +168,18 @@ def translationCovariance (Y : stateField R V) (a b : V) (f : ℕ → Module.End
 
 end Unital
 
-/-- The first sum in the Borcherds identity, giving the `x^t z^s` coefficient of
-`x^r (1 + z/x)^r (a(x)b)(z)c`. -/
+/-- The first sum in the Borcherds identity, giving the `x ^ (-t - 1) z ^ (-s - 1)` coefficient of
+`x ^ r (1 + z / x) ^ r (a(x) b)(z) c`. -/
 noncomputable abbrev borcherdsSum₁ (a b c : V) (r s t : ℤ) : V :=
   (Finset.range (-t - order Y a b).toNat).sum
-    (fun i ↦ (Ring.choose r i) • ncoeff (Y (ncoeff (Y a) (t+i) b)) (r+s-i) c)
+    (fun i ↦ (Ring.choose r i) • ncoeff (Y (ncoeff (Y a) (t + i) b)) (r + s - i) c)
 
-/-- The second sum in the Borcherds identity, giving the `y^r z^s` coefficient of
-`y^t (1 - z/y)^t a(y)b(z)c`. -/
-noncomputable abbrev borcherdsSum₂ (a b c : V) (r s t : ℤ) : V :=
-  Finset.sum (Finset.range (Int.toNat (-s - order Y b c)))
-    (fun i ↦ (Int.negOnePow i) • (Ring.choose t i) • ncoeff (Y a) (r+t-i)
-    (ncoeff (Y b) (s+i) c))
-
-/-- The third sum in the Borcherds identity, giving the `y^r z^s` coefficient of
-`-(-y)^t (1 - y/z)^t b(z)a(y)c`. -/
-noncomputable abbrev borcherdsSum₃ (a b c : V) (r s t : ℤ) : V :=
-  Finset.sum (Finset.range (Int.toNat (-r - order Y a c)))
-    (fun i ↦ (t+i+1).negOnePow • (Ring.choose t i) • ncoeff (Y b) (s+t-i)
-    (ncoeff (Y a) (r+i) c))
-
-/-- The Borcherds identity, also called the Jacobi identity or Cauchy-Jacobi identity when put in
-power-series form.  It is a formal distribution analogue of the combination of commutativity and
-associativity. -/
-noncomputable abbrev borcherdsId (a b c : V) (r s t : ℤ) : Prop :=
-  borcherdsSum₁ Y a b c r s t = borcherdsSum₂ Y a b c r s t + borcherdsSum₃ Y a b c r s t
-
-/-- The weak associativity property for vertex algebras (needs fixing). It should be that
-`Y(Y(a,x)b,y) ∼ Y(a,x + y) Y(b,y)` -/
-def weakAssociativity (a b c : V) (r s t : ℤ) : Prop :=
-  borcherdsSum₁ Y a b c r s t = borcherdsSum₂ Y a b c r s t
-
-theorem associativity_left (a b c : V) (s t : ℤ) :
-    borcherdsSum₁ Y a b c 0 s t = (Y ((Y a).ncoeff t b)).ncoeff s c := by
-  cases h : (Int.toNat (-t - order Y a b)) with
-    | zero =>
-      simp [borcherdsSum₁, h, ncoeff_zero_if_neg_order_leq Y a b t (by lia)]
-    | succ n =>
-      rw [borcherdsSum₁, h, Finset.eventually_constant_sum ?_ (Nat.one_le_iff_ne_zero.mpr
-        (Nat.succ_ne_zero n)), Finset.sum_range_one, zero_add, Ring.choose_zero_right (0 : ℤ),
-        one_smul, Nat.cast_zero, add_zero, sub_zero]
-      intro i hi
-      rw [Ring.choose_zero_pos ℤ (by lia), zero_smul]
-
-theorem associativity_right (a b c : V) (s t : ℤ) : borcherdsSum₂ Y a b c 0 s t +
-    borcherdsSum₃ Y a b c 0 s t = (Finset.range (-s - order Y b c).toNat).sum
-    (fun i ↦ (Int.negOnePow i) • (Ring.choose (t : ℤ) i) •
-      ncoeff (Y a) (t-i) (ncoeff (Y b) (s+i) c)) +
-    (Finset.range (- order Y a c).toNat).sum (fun i ↦ (t+i+1).negOnePow •
-    (Ring.choose t i) • ncoeff (Y b) (s+t-i) (ncoeff (Y a) i c)) := by
-  unfold borcherdsSum₂ borcherdsSum₃
-  simp only [neg_zero, zero_sub, zero_add]
-
-theorem borcherdsId_at_zero_iff_associativity (a b c : V) (s t : ℤ) :
-    borcherdsId Y a b c 0 s t ↔ associativity Y a b c s t := by
-  unfold borcherdsId
-  rw [associativity_left, associativity_right]
-  exact Eq.congr rfl rfl
-
-theorem commutator_right_2 (a b c : V) (r s : ℤ) : borcherdsSum₂ Y a b c r s 0 =
-    ncoeff (Y a) r (ncoeff (Y b) s c) := by
-  cases h : (Int.toNat (-s - order Y b c)) with
-  | zero =>
-    simp [borcherdsSum₂, h, ncoeff_zero_if_neg_order_leq Y b c s (by lia)]
-  | succ n =>
-    rw [borcherdsSum₂, h, Finset.eventually_constant_sum ?_ (Nat.one_le_iff_ne_zero.mpr
-        (Nat.succ_ne_zero n)), Finset.sum_range_one, add_zero, Ring.choose_zero_right (0 : ℤ),
-        one_smul, Nat.cast_zero, Int.negOnePow_zero, one_smul, add_zero, sub_zero]
-    intro i hi
-    rw [Ring.choose_zero_pos ℤ (by lia), zero_smul, smul_zero]
-
-theorem commutator_right_3 (a b c : V) (r s : ℤ) : borcherdsSum₃ Y a b c r s 0 =
-    -ncoeff (Y b) s (ncoeff (Y a) r c) := by
-  unfold borcherdsSum₃
-  cases h : (Int.toNat (-r - order Y a c)) with
-  | zero =>
-    simp [ncoeff_zero_if_neg_order_leq Y a c r (by lia)]
-  | succ n =>
-    rw [Finset.eventually_constant_sum ?_ (Nat.one_le_iff_ne_zero.mpr (Nat.succ_ne_zero n)),
-      Finset.sum_range_one, add_zero, Ring.choose_zero_right (0 : ℤ), one_smul, Nat.cast_zero,
-      add_zero, sub_zero, zero_add, add_zero, Int.negOnePow_one, Units.neg_smul, one_smul]
-    intro i hi
-    rw [Ring.choose_zero_pos ℤ (by lia), zero_smul, smul_zero]
-
-theorem borcherdsId_at_zero_iff_commutatorFormula (a b c : V) (r s : ℤ) :
-    borcherdsId Y a b c r s 0 ↔ commutatorFormula Y a b c r s := by
-  unfold borcherdsId commutatorFormula borcherdsSum₁
-  rw [commutator_right_2, commutator_right_3, ← sub_eq_add_neg, neg_zero, zero_sub]
-  simp_rw [zero_add]
-  exact eq_comm
-
-theorem borcherdsSum₁_eq_zero (a b c : V) (r s t : ℤ) (h : -order Y a b ≤ t) :
-    borcherdsSum₁ Y a b c r s t = 0 := by
-  unfold borcherdsSum₁
-  have hrange : Int.toNat (-t - order Y a b) = 0 := by
-    rw [Int.toNat_eq_zero, tsub_le_iff_right, zero_add, neg_le]
-    exact h
-  rw [hrange, Finset.range_zero, Finset.sum_empty]
-
-theorem locality_left_eq_borcherdsSum₂ (a b c : V) (r s : ℤ) :
-    (Finset.sum (Finset.HasAntidiagonal.antidiagonal (Int.toNat (-s - order Y b c))) fun m ↦
-    (Int.negOnePow m.2) • Nat.choose (Int.toNat (-s - order Y b c)) m.2 •
-    (HVertexOperator.coeff (Y a) (-r - 1 - m.1))
-    ((HVertexOperator.coeff (Y b) (-s - 1 - m.2)) c)) =
-    borcherdsSum₂ Y a b c r s (Int.toNat (-s - order Y b c)) := by
-  unfold borcherdsSum₂ ncoeff
-  rw [Finset.Nat.antidiagonal_eq_map']
-  simp_all only [Finset.sum_map, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Finset.eventually_constant_sum ?_ (Nat.le_succ (Int.toNat (-s - order Y b c)))]
-  · refine Finset.sum_congr rfl ?_
-    intro i hi
-    simp_all only [Finset.mem_range, neg_sub]
-    congr 1
-    rw [Ring.choose_natCast, natCast_zsmul]
-    congr
-    · refine congrArg (coeff (Y a)) ?_
-      rw [sub_eq_sub_iff_add_eq_add, Int.sub_add_cancel, ← Int.sub_sub,
-        Int.sub_eq_add_neg (b := r), add_comm _ (-r), Int.add_sub_assoc, add_assoc,
-        eq_neg_add_iff_add_eq, Int.add_right_neg, ← Int.sub_eq_iff_eq_add', zero_sub_sub,
-        ← Nat.cast_sub (le_of_lt hi), Nat.cast_inj]
-      rfl
-    · refine congrArg (coeff (Y b)) ?_
-      rw [Int.neg_add, show -s + -i - 1 = -s - 1 - i by abel]
-      congr
-  intro i hi
-  have h : (HVertexOperator.coeff (Y b) (-s - 1 - i)) c = 0 :=
-    coeff_eq_zero_of_lt_order Y b c (-s - 1 - i) (by grind)
-  rw [smul_eq_zero_of_right]
-  rw [smul_eq_zero_of_right]
-  grind only [Function.Embedding.coeFn_mk, = map_zero]
-
-theorem locality_right_eq_borcherdsSum₃ (a b c : V) (r s : ℤ) : Finset.sum
-    (Finset.HasAntidiagonal.antidiagonal (Int.toNat (-r - order Y a c)))
-      (fun m => -(Int.negOnePow m.2) • (Nat.choose (Int.toNat (-r - order Y a c)) m.2) •
-      HVertexOperator.coeff (Y b) (-s - 1 - m.2) (HVertexOperator.coeff (Y a) (-r - 1 - m.1) c)) =
-    borcherdsSum₃ Y a b c r s (Int.toNat (-r - order Y a c)) := by
-  dsimp [borcherdsSum₃, ncoeff]
-  rw [Finset.Nat.antidiagonal_eq_map]
-  simp only [neg_sub, Units.neg_smul, Finset.sum_map, Int.ofNat_toNat]
-  erw [Function.Embedding.coeFn_mk]
-  simp only [neg_add_rev]
-  rw [Finset.eventually_constant_sum ?_ (Nat.le_succ (Int.toNat (-r - order Y a c)))]
-  · refine Finset.sum_congr rfl ?_
-    intro i hi
-    simp_all only [Finset.mem_range]
-    rw [Nat.cast_sub (le_of_lt hi), show (max (-r - Y.order a c) 0) = -r - Y.order a c by lia,
-      Int.negOnePow_sub, Int.negOnePow_add, mul_comm _ (Int.negOnePow 1),
-      ← smul_smul (Int.negOnePow 1), Int.negOnePow_one, Int.negOnePow_add, Units.neg_smul, one_smul,
-      neg_inj ]
-    congr 1
-    · grind
-    · have : (-r - Y.order a c) = (-r - Y.order a c).toNat := by grind
-      rw [this, Ring.choose_natCast, Nat.choose_symm (by grind), natCast_zsmul]
-      grind
-  intro i hi
-  have h : (HVertexOperator.coeff (Y a) (-r - 1 - ↑i)) c = 0 :=
-    coeff_eq_zero_of_lt_order Y a c (-r - 1 - i) (by grind)
-  rw [h, LinearMap.map_zero, smul_zero, smul_zero, neg_zero]
-
-/-!
-theorem locality_if_Borcherds_sums_2_3_eq (a b : V) (h : ∀ (c : V) (r s : ℤ)
-    (t : ℕ), Int.toNat (-s - order R b c) ≤ t → Int.toNat (-r - order R a c) ≤ t →
-    borcherdsSum₂ R a b c r s t = borcherdsSum₃ R a b c r s t) : locality R a b := by
-  unfold locality isLocal isLocalToOrderLeq
-  --
---  rw [locality_right_eq_borcherdsSum₃ a b c ]
-  sorry
-theorem Borcherds_sums_2_3_eq_if_locality (a b c : V) (r s t : ℤ)
-    (h₂ : Int.toNat (-s - order R b c) ≤ t) (h₃ : Int.toNat (-r - order R a c) ≤ t)
-    (h : locality R a b) : borcherdsSum₂ R a b c r s t = borcherdsSum₃ R a b c r s t := by
-  --rw [← locality_right_eq_borcherdsSum₃, ]
-  sorry
-theorem borcherdsId_at_large_t_iff_locality (a b c : V) (r s t : ℤ) (h : - order R a b ≤ t) :
-    borcherdsId R a b c r s t ↔ locality R a b := by
-  unfold borcherdsId locality isLocal
-  rw [locality_left a b c r s t h]
-  --need more
-  exact eq_comm
--/
-
-theorem weak_assoc_right (a b c : V) (r s t : ℤ) (h : r ≥ -order Y a c) :
-    borcherdsSum₃ Y a b c r s t = 0 := by
-  dsimp [borcherdsSum₃]
-  have hrange : Int.toNat (-r - order Y a c) = 0 := by
-    rw [Int.toNat_eq_zero, tsub_le_iff_right, zero_add, neg_le]
-    exact h
-  rw [hrange, Finset.range_zero, Finset.sum_empty]
-
--- need to revise weak associativity : pairs of fields are weakly associative
-
-theorem borcherdsId_at_large_r_iff_weak_assoc (a b c : V) (r s t : ℤ) (h : r ≥ -order Y a c) :
-    borcherdsId Y a b c r s t ↔ weakAssociativity Y a b c r s t := by
-  unfold borcherdsId weakAssociativity
-  rw [weak_assoc_right Y a b c r s t h, add_zero]
-
-theorem toNat_eq_sub_toNat_add (t : ℤ) (n : ℕ) (h : Int.toNat t = Nat.succ n) :
-    Int.toNat t = Int.toNat (t - 1) + 1 := by
-  rw [Int.pred_toNat, h, Nat.succ_sub_succ_eq_sub, tsub_zero]
+/-lemma borcherdsSum₁_eq (a b c : V) (r s t : ℤ) :
+    borcherdsSum₁ Y a b c r s t =
+      HahnSeries.coeff ((HahnModule.of R).symm (vertexProduct.iterate R V V V V V Y Y a b c))
+      (toLex (s, t)) := by
+    simp [borcherdsSum₁, vertexProduct.iterate]
+-- relate this definition to power series-/
 
 theorem borcherdsRecursion₁
     (a b c : V) (r s t : ℤ) : borcherdsSum₁ Y a b c (r + 1) s t =
@@ -380,6 +202,15 @@ theorem borcherdsRecursion₁
     have h2 : r + (1 + s) - (n + 1) = r + s - n := by omega
     rw [h2, add_comm _ 1]
 
+/-- The second sum in the Borcherds identity, giving the `y ^ (-r - 1) z ^ (-s - 1)` coefficient of
+`y ^ t (1 - z / y) ^ t a(y) b(z) c`. -/
+noncomputable abbrev borcherdsSum₂ (a b c : V) (r s t : ℤ) : V :=
+  (Finset.range (Int.toNat (-s - order Y b c))).sum
+    (fun i ↦ (Int.negOnePow i) • (Ring.choose t i) • ncoeff (Y a) (r + t - i)
+    (ncoeff (Y b) (s + i) c))
+
+-- relate this definition to power series
+
 theorem borcherdsRecursion₂
     (a b c : V) (r s t : ℤ) : borcherdsSum₂ Y a b c (r + 1) s t =
     borcherdsSum₂ Y a b c r (s + 1) t + borcherdsSum₂ Y a b c r s (t + 1) := by
@@ -398,6 +229,15 @@ theorem borcherdsRecursion₂
         exact Finset.sum_congr rfl fun _ _ ↦
           (add_eq_of_eq_neg_add (by congr 1 <;> simp [Int.negOnePow_succ] <;> lia)).symm
       · simp; lia
+
+/-- The third sum in the Borcherds identity, giving the `y ^ (-r - 1) z ^ (-s - 1)` coefficient of
+`-(-y) ^ t (1 - y / z) ^ t b(z) a(y) c`. -/
+noncomputable abbrev borcherdsSum₃ (a b c : V) (r s t : ℤ) : V :=
+  (Finset.range (Int.toNat (-r - order Y a c))).sum
+    (fun i ↦ (t + i + 1).negOnePow • (Ring.choose t i) • ncoeff (Y b) (s + t - i)
+    (ncoeff (Y a) (r + i) c))
+
+-- relate this definition to power series
 
 theorem borcherdsRecursion₃
     (a b c : V) (r s t : ℤ) : borcherdsSum₃ Y a b c (r + 1) s t =
@@ -425,6 +265,12 @@ theorem borcherdsRecursion₃
           exact Finset.sum_congr rfl fun i hi ↦ by
             simp [← add_assoc, Int.negOnePow_succ, add_right_comm t 1]; lia
         · simp [Int.negOnePow_succ]; lia
+
+/-- The Borcherds identity, also called the Jacobi identity or Cauchy-Jacobi identity when put in
+power-series form.  It is a formal distribution analogue of the combination of commutativity and
+associativity. -/
+noncomputable abbrev borcherdsId (a b c : V) (r s t : ℤ) : Prop :=
+  borcherdsSum₁ Y a b c r s t = borcherdsSum₂ Y a b c r s t + borcherdsSum₃ Y a b c r s t
 
 lemma borcherdsId_shift₃ (a b c : V) (r s t : ℤ) (h1 : borcherdsId Y a b c (r + 1) s t)
     (h2 : borcherdsId Y a b c r (s + 1) t) :
@@ -589,7 +435,193 @@ lemma borcherdsId_of_hyperplanes₁₃ (a b c : V) (r r₁ s t t₃ : ℤ)
       · exact borcherdsId_of_le₁ Y a b c _ r₁ _ _ h₁ hrk
       · exact borcherdsId_of_le₃ Y a b c _ _ _ t₃ h₃ (by lia)
 
-/-
+/-- The weak associativity property for state-field maps: for sufficiently large `n`,
+`(x + z) ^ n Y(Y(a, x) b, z) c = y ^ n Y(a, y) Y(b, z) c` under the substitution `y = x + z`,
+where "sufficiently large" turns out to mean "at least the order of the pole in `Y(a, x) c`". -/
+def weakAssociativity (a b c : V) : Prop :=
+  ∃ (n : ℕ), ∀ (s t : ℤ), ∑ k ∈ Finset.range n, n.choose k •
+    (Y ((Y a).ncoeff (t + k) b)).ncoeff (s + n - k) c =
+    ∑ k ∈ Finset.range (-t - n).toNat,
+    (-t - n).toNat.choose k • ((Y a).ncoeff (t - k)) ((Y b).ncoeff s c)
+--check this!!!
+-- (x+y)^n Y(a,x+y)Y(b,y)c = ∑ r s, (a.coeff r) (b.coeff s) c (x+y)^(r+n) y^s
+--  = ∑ r s, ∑ k, (r+n).choose k • (a.coeff r) (b.coeff s) c x^(r+n-k) y^(s+k)
+--  = ∑ r s, ∑ k, (r+n).choose k • (a.coeff r) (b.coeff (s-k)) c x^(r+n-k) y^s
+-- substitute m = r+n-k ≥ 0, note b.coeff s-k c is nonzero for finitely many k
+--  = ∑ m s ∈ ℤ, x^m y^s ∑ k, (m+k).choose k • (a.coeff (m-n+k)) (b.coeff (s-k)) c
+-- change to ncoeff, m < 0
+--  = ∑ m s ∈ ℤ, x^(-m-1) y^(-s-1) ∑ k, (k-m-1).choose k • (a.ncoeff (m-n+k)) (b.ncoeff s-k)) c
+
+-- should be equivalent to borcherdsSum₁ Y a b c r s t = borcherdsSum₂ Y a b c r s t
+
+theorem associativity_left (a b c : V) (s t : ℤ) :
+    borcherdsSum₁ Y a b c 0 s t = (Y ((Y a).ncoeff t b)).ncoeff s c := by
+  cases h : (Int.toNat (-t - order Y a b)) with
+    | zero =>
+      simp [borcherdsSum₁, h, ncoeff_zero_of_neg_order_leq Y a b t (by lia)]
+    | succ n =>
+      rw [borcherdsSum₁, h, Finset.eventually_constant_sum ?_ (Nat.one_le_iff_ne_zero.mpr
+        (Nat.succ_ne_zero n)), Finset.sum_range_one, zero_add, Ring.choose_zero_right (0 : ℤ),
+        one_smul, Nat.cast_zero, add_zero, sub_zero]
+      intro i hi
+      rw [Ring.choose_zero_pos ℤ (by lia), zero_smul]
+
+theorem associativity_right (a b c : V) (s t : ℤ) : borcherdsSum₂ Y a b c 0 s t +
+    borcherdsSum₃ Y a b c 0 s t = (Finset.range (-s - order Y b c).toNat).sum
+    (fun i ↦ (Int.negOnePow i) • (Ring.choose (t : ℤ) i) •
+      ncoeff (Y a) (t-i) (ncoeff (Y b) (s+i) c)) +
+    (Finset.range (- order Y a c).toNat).sum (fun i ↦ (t+i+1).negOnePow •
+    (Ring.choose t i) • ncoeff (Y b) (s+t-i) (ncoeff (Y a) i c)) := by
+  unfold borcherdsSum₂ borcherdsSum₃
+  simp only [neg_zero, zero_sub, zero_add]
+
+theorem borcherdsId_at_zero_iff_associativity (a b c : V) (s t : ℤ) :
+    borcherdsId Y a b c 0 s t ↔ associativity Y a b c s t := by
+  unfold borcherdsId
+  rw [associativity_left, associativity_right]
+  exact Eq.congr rfl rfl
+
+theorem commutator_right_2 (a b c : V) (r s : ℤ) : borcherdsSum₂ Y a b c r s 0 =
+    ncoeff (Y a) r (ncoeff (Y b) s c) := by
+  cases h : (Int.toNat (-s - order Y b c)) with
+  | zero =>
+    simp [borcherdsSum₂, h, ncoeff_zero_of_neg_order_leq Y b c s (by lia)]
+  | succ n =>
+    rw [borcherdsSum₂, h, Finset.eventually_constant_sum ?_ (Nat.one_le_iff_ne_zero.mpr
+        (Nat.succ_ne_zero n)), Finset.sum_range_one, add_zero, Ring.choose_zero_right (0 : ℤ),
+        one_smul, Nat.cast_zero, Int.negOnePow_zero, one_smul, add_zero, sub_zero]
+    intro i hi
+    rw [Ring.choose_zero_pos ℤ (by lia), zero_smul, smul_zero]
+
+theorem commutator_right_3 (a b c : V) (r s : ℤ) : borcherdsSum₃ Y a b c r s 0 =
+    -ncoeff (Y b) s (ncoeff (Y a) r c) := by
+  unfold borcherdsSum₃
+  cases h : (Int.toNat (-r - order Y a c)) with
+  | zero =>
+    simp [ncoeff_zero_of_neg_order_leq Y a c r (by lia)]
+  | succ n =>
+    rw [Finset.eventually_constant_sum ?_ (Nat.one_le_iff_ne_zero.mpr (Nat.succ_ne_zero n)),
+      Finset.sum_range_one, add_zero, Ring.choose_zero_right (0 : ℤ), one_smul, Nat.cast_zero,
+      add_zero, sub_zero, zero_add, add_zero, Int.negOnePow_one, Units.neg_smul, one_smul]
+    intro i hi
+    rw [Ring.choose_zero_pos ℤ (by lia), zero_smul, smul_zero]
+
+theorem borcherdsId_at_zero_iff_commutatorFormula (a b c : V) (r s : ℤ) :
+    borcherdsId Y a b c r s 0 ↔ commutatorFormula Y a b c r s := by
+  unfold borcherdsId commutatorFormula borcherdsSum₁
+  rw [commutator_right_2, commutator_right_3, ← sub_eq_add_neg, neg_zero, zero_sub]
+  simp_rw [zero_add]
+  exact eq_comm
+
+theorem borcherdsSum₁_eq_zero (a b c : V) (r s t : ℤ) (h : -order Y a b ≤ t) :
+    borcherdsSum₁ Y a b c r s t = 0 := by
+  unfold borcherdsSum₁
+  have hrange : Int.toNat (-t - order Y a b) = 0 := by
+    rw [Int.toNat_eq_zero, tsub_le_iff_right, zero_add, neg_le]
+    exact h
+  rw [hrange, Finset.range_zero, Finset.sum_empty]
+
+theorem locality_left_eq_borcherdsSum₂ (a b c : V) (r s : ℤ) :
+    (Finset.sum (Finset.HasAntidiagonal.antidiagonal (Int.toNat (-s - order Y b c))) fun m ↦
+    (Int.negOnePow m.2) • Nat.choose (Int.toNat (-s - order Y b c)) m.2 •
+    (HVertexOperator.coeff (Y a) (-r - 1 - m.1))
+    ((HVertexOperator.coeff (Y b) (-s - 1 - m.2)) c)) =
+    borcherdsSum₂ Y a b c r s (Int.toNat (-s - order Y b c)) := by
+  unfold borcherdsSum₂ ncoeff
+  rw [Finset.Nat.antidiagonal_eq_map']
+  simp_all only [Finset.sum_map, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [Finset.eventually_constant_sum ?_ (Nat.le_succ (Int.toNat (-s - order Y b c)))]
+  · refine Finset.sum_congr rfl ?_
+    intro i hi
+    simp_all only [Finset.mem_range, neg_sub]
+    congr 1
+    rw [Ring.choose_natCast, natCast_zsmul]
+    congr
+    · refine congrArg (coeff (Y a)) ?_
+      rw [sub_eq_sub_iff_add_eq_add, Int.sub_add_cancel, ← Int.sub_sub,
+        Int.sub_eq_add_neg (b := r), add_comm _ (-r), Int.add_sub_assoc, add_assoc,
+        eq_neg_add_iff_add_eq, Int.add_right_neg, ← Int.sub_eq_iff_eq_add', zero_sub_sub,
+        ← Nat.cast_sub (le_of_lt hi), Nat.cast_inj]
+      rfl
+    · refine congrArg (coeff (Y b)) ?_
+      rw [Int.neg_add, show -s + -i - 1 = -s - 1 - i by abel]
+      congr
+  intro i hi
+  have h : (HVertexOperator.coeff (Y b) (-s - 1 - i)) c = 0 :=
+    coeff_eq_zero_of_lt_order Y b c (-s - 1 - i) (by grind)
+  rw [smul_eq_zero_of_right]
+  rw [smul_eq_zero_of_right]
+  grind only [Function.Embedding.coeFn_mk, = map_zero]
+
+theorem locality_right_eq_borcherdsSum₃ (a b c : V) (r s : ℤ) : Finset.sum
+    (Finset.HasAntidiagonal.antidiagonal (Int.toNat (-r - order Y a c)))
+      (fun m => -(Int.negOnePow m.2) • (Nat.choose (Int.toNat (-r - order Y a c)) m.2) •
+      HVertexOperator.coeff (Y b) (-s - 1 - m.2) (HVertexOperator.coeff (Y a) (-r - 1 - m.1) c)) =
+    borcherdsSum₃ Y a b c r s (Int.toNat (-r - order Y a c)) := by
+  dsimp [borcherdsSum₃, ncoeff]
+  rw [Finset.Nat.antidiagonal_eq_map]
+  simp only [neg_sub, Units.neg_smul, Finset.sum_map, Int.ofNat_toNat]
+  erw [Function.Embedding.coeFn_mk]
+  simp only [neg_add_rev]
+  rw [Finset.eventually_constant_sum ?_ (Nat.le_succ (Int.toNat (-r - order Y a c)))]
+  · refine Finset.sum_congr rfl ?_
+    intro i hi
+    simp_all only [Finset.mem_range]
+    rw [Nat.cast_sub (le_of_lt hi), show (max (-r - Y.order a c) 0) = -r - Y.order a c by lia,
+      Int.negOnePow_sub, Int.negOnePow_add, mul_comm _ (Int.negOnePow 1),
+      ← smul_smul (Int.negOnePow 1), Int.negOnePow_one, Int.negOnePow_add, Units.neg_smul, one_smul,
+      neg_inj ]
+    congr 1
+    · grind
+    · have : (-r - Y.order a c) = (-r - Y.order a c).toNat := by grind
+      rw [this, Ring.choose_natCast, Nat.choose_symm (by grind), natCast_zsmul]
+      grind
+  intro i hi
+  have h : (HVertexOperator.coeff (Y a) (-r - 1 - ↑i)) c = 0 :=
+    coeff_eq_zero_of_lt_order Y a c (-r - 1 - i) (by grind)
+  rw [h, LinearMap.map_zero, smul_zero, smul_zero, neg_zero]
+
+/-!
+theorem locality_if_Borcherds_sums_2_3_eq (a b : V) (h : ∀ (c : V) (r s : ℤ)
+    (t : ℕ), Int.toNat (-s - order R b c) ≤ t → Int.toNat (-r - order R a c) ≤ t →
+    borcherdsSum₂ R a b c r s t = borcherdsSum₃ R a b c r s t) : locality R a b := by
+  unfold locality isLocal isLocalToOrderLeq
+  --
+--  rw [locality_right_eq_borcherdsSum₃ a b c ]
+  sorry
+theorem Borcherds_sums_2_3_eq_if_locality (a b c : V) (r s t : ℤ)
+    (h₂ : Int.toNat (-s - order R b c) ≤ t) (h₃ : Int.toNat (-r - order R a c) ≤ t)
+    (h : locality R a b) : borcherdsSum₂ R a b c r s t = borcherdsSum₃ R a b c r s t := by
+  --rw [← locality_right_eq_borcherdsSum₃, ]
+  sorry
+theorem borcherdsId_at_large_t_iff_locality (a b c : V) (r s t : ℤ) (h : - order R a b ≤ t) :
+    borcherdsId R a b c r s t ↔ locality R a b := by
+  unfold borcherdsId locality isLocal
+  rw [locality_left a b c r s t h]
+  --need more
+  exact eq_comm
+-/
+
+/-- Fix this to -/
+theorem borcherdsSum₃_eq_zero (a b c : V) (r s t : ℤ) (h : r ≥ -order Y a c) :
+    borcherdsSum₃ Y a b c r s t = 0 := by
+  dsimp [borcherdsSum₃]
+  have hrange : Int.toNat (-r - order Y a c) = 0 := by
+    rw [Int.toNat_eq_zero, tsub_le_iff_right, zero_add, neg_le]
+    exact h
+  rw [hrange, Finset.range_zero, Finset.sum_empty]
+
+-- need to revise weak associativity.
+
+/-theorem borcherdsId_at_large_r_iff_weak_assoc (a b c : V) (r s t : ℤ) (h : r ≥ -order Y a c) :
+    borcherdsId Y a b c r s t ↔ Exists.intro r (p := weakAssociativity Y a b c) := by
+  unfold borcherdsId weakAssociativity
+  rw [borcherdsSum₃_eq_zero Y a b c r s t h, add_zero]
+
+theorem toNat_eq_sub_toNat_add (t : ℤ) (n : ℕ) (h : Int.toNat t = Nat.succ n) :
+    Int.toNat t = Int.toNat (t - 1) + 1 := by
+  rw [Int.pred_toNat, h, Nat.succ_sub_succ_eq_sub, tsub_zero]
+
 theorem vacuum_derivative_is_zero [AddCommGroup V] [UnboundedVertexMul V] [NonunitalVertexRing V] :
     T 1 1 = 0 := by
 --  refine NonunitalVertexRing.borcherdsId vac vac vac -1 -1 -1
