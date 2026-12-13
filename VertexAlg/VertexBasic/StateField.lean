@@ -23,6 +23,7 @@ known as state-field correspondences in the physics literature.
 * The Borcherds identity is equivalent to a combination of either associativity or
   weak associativity, and either locality or the commutator formula.
 ## TODO
+* Generalize Borcherds identity to allow modules and intertwining operators.
 * Hasse-Schmidt differential
 * creative fields?
 * reconstruction?
@@ -41,7 +42,7 @@ abbrev stateField (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V] :=
 
 namespace stateField
 
-open HVertexOperator VertexOperator
+open VertexOperator
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] (Y : stateField R V)
 
@@ -98,7 +99,7 @@ theorem coeff_ne_zero_at_order (a b : V) (h : Y a b ≠ 0) :
 
 theorem ncoeff_zero_of_neg_order_leq (a b : V) (n : ℤ) (h : -Y.order a b ≤ n) :
     (Y a).ncoeff n b = 0 := by
-  rw [ncoeff]
+  rw [ncoeff_apply]
   refine coeff_eq_zero_of_lt_order Y a b (-n-1) ?_
   rw [Int.sub_one_lt_iff, neg_le]
   exact h
@@ -109,8 +110,7 @@ theorem ncoeff_zero_of_nonneg_add_order (a b : V) (n : ℤ) (h : 0 ≤ n + Y.ord
 
 theorem ncoeff_ne_zero_at_neg_order_minus_one (a b : V) (h : Y a b ≠ 0) :
     (Y a).ncoeff (-Y.order a b - 1) b ≠ 0 := by
-  dsimp [ncoeff]
-  rw [neg_sub, sub_neg_eq_add, add_sub_cancel_left]
+  rw [ncoeff_apply, neg_sub, sub_neg_eq_add, add_sub_cancel_left]
   exact coeff_ne_zero_at_order Y a b h
 
 -- Reminder: a (t + i) b = 0 for i ≥ -t - (order a b)
@@ -174,12 +174,16 @@ noncomputable abbrev borcherdsSum₁ (a b c : V) (r s t : ℤ) : V :=
   (Finset.range (-t - order Y a b).toNat).sum
     (fun i ↦ (Ring.choose r i) • ncoeff (Y (ncoeff (Y a) (t + i) b)) (r + s - i) c)
 
-/-lemma borcherdsSum₁_eq (a b c : V) (r s t : ℤ) :
+/-
+lemma borcherdsSum₁_eq (a b c : V) (r s t : ℤ) :
     borcherdsSum₁ Y a b c r s t =
-      HahnSeries.coeff ((HahnModule.of R).symm (vertexProduct.iterate R V V V V V Y Y a b c))
+      HahnSeries.coeff ((HahnModule.of R).symm ((HahnSeries.single (toLex ((0 : ℤ), r)) (1 : R)) •
+        (HahnSeries.toOrderTopSubOnePos (HahnSeries.orderTop_sub_pos (g := toLex ((1 : ℤ), -1))
+          (by decide) (-1 : R)) ^ r) • vertexProduct.iterate R V V V V V Y Y a b c))
       (toLex (s, t)) := by
     simp [borcherdsSum₁, vertexProduct.iterate]
--- relate this definition to power series-/
+    sorry
+-/
 
 theorem borcherdsRecursion₁
     (a b c : V) (r s t : ℤ) : borcherdsSum₁ Y a b c (r + 1) s t =
@@ -537,13 +541,13 @@ theorem locality_left_eq_borcherdsSum₂ (a b c : V) (r s : ℤ) :
     congr 1
     rw [Ring.choose_natCast, natCast_zsmul]
     congr
-    · refine congrArg (coeff (Y a)) ?_
+    · refine congrArg (HVertexOperator.coeff (Y a)) ?_
       rw [sub_eq_sub_iff_add_eq_add, Int.sub_add_cancel, ← Int.sub_sub,
         Int.sub_eq_add_neg (b := r), add_comm _ (-r), Int.add_sub_assoc, add_assoc,
         eq_neg_add_iff_add_eq, Int.add_right_neg, ← Int.sub_eq_iff_eq_add', zero_sub_sub,
         ← Nat.cast_sub (le_of_lt hi), Nat.cast_inj]
       rfl
-    · refine congrArg (coeff (Y b)) ?_
+    · refine congrArg (HVertexOperator.coeff (Y b)) ?_
       rw [Int.neg_add, show -s + -i - 1 = -s - 1 - i by abel]
       congr
   intro i hi

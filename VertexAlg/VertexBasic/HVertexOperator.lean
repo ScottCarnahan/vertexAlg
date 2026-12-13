@@ -18,7 +18,6 @@ public import VertexAlg.HahnSeries
 
 * curry for tensor product inputs
 * more API to make ext comparisons easier.
-* formal variable API, e.g., like the `T` function for Laurent polynomials.
 * formal variable API, e.g., like the `T` function for Laurent polynomials and `X` for multivariable
   polynomials.
 -/
@@ -29,6 +28,39 @@ variable {Γ Γ₁ Γ₂ R S U V W X Y : Type*}
 
 namespace HVertexOperator
 open HahnModule
+
+section ncoeff
+
+variable [PartialOrder Γ₁] [AddCommGroupWithOne Γ₁] [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W]
+
+/-- The coefficient of a heterogeneous vertex operator under normalized indexing. -/
+def ncoeff : HVertexOperator Γ₁ R V W →ₗ[R] Γ₁ → V →ₗ[R] W where
+  toFun A n := HVertexOperator.coeff A (-n - 1)
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+
+theorem ncoeff_apply (A : HVertexOperator Γ₁ R V W) (n : Γ₁) : ncoeff A n = coeff A (-n - 1) :=
+  rfl
+
+@[simp]
+theorem coeff_eq_ncoeff (A : HVertexOperator Γ₁ R V W)
+    (n : Γ₁) : HVertexOperator.coeff A n = ncoeff A (-n - 1) := by
+  rw [ncoeff_apply]
+  abel_nf
+
+theorem ncoeff_eq_zero_of_lt_order (A : HVertexOperator Γ₁ R V W) (n : Γ₁) (x : V)
+    (h : -n - 1 < HahnSeries.order ((HahnModule.of R).symm (A x))) : ncoeff A n x = 0 := by
+  simp only [ncoeff, HVertexOperator.coeff, LinearMap.coe_mk, AddHom.coe_mk]
+  exact HahnSeries.coeff_eq_zero_of_lt_order h
+
+theorem coeff_eq_zero_of_lt_order (A : HVertexOperator Γ₁ R V W) (n : Γ₁) (x : V)
+    (h : n < HahnSeries.order ((HahnModule.of R).symm (A x))) : coeff A n x = 0 := by
+  rw [coeff_eq_ncoeff, ncoeff_eq_zero_of_lt_order A (-n - 1) x]
+  abel_nf
+  exact h
+
+end ncoeff
 
 section Module
 
@@ -53,7 +85,6 @@ theorem coeff_single_smul_vadd {A : HVertexOperator Γ₁ R V W} (g : Γ) (g₁ 
   rw [coeff_apply_apply, smul_eq, HahnModule.coeff_single_smul_vadd, LinearMap.smul_apply,
     coeff_apply_apply]
 
-set_option backward.isDefEq.respectTransparency false in
 theorem coeff_single_smul {Γ} [PartialOrder Γ] [AddCommGroup Γ] [IsOrderedCancelAddMonoid Γ]
     [AddAction Γ Γ₁] [IsOrderedCancelVAdd Γ Γ₁] {A : HVertexOperator Γ₁ R V W} (g : Γ) (g₁ : Γ₁)
     (r : R) :
@@ -356,8 +387,6 @@ lemma applyPi'_coeff_of_forall {ι : Type*} [DecidableEq ι] {Γ : ι → Type*}
   simp only [applyPi'_apply_coe]
   exact ite_eq_right <| not_exists.mpr fun j ↦ by simpa using hg j
 
-
-
 /-- An additive equiv from Lex product to maps from `Fin 2`. -/
 @[simps]
 def ofLex2' : ℤ ×ₗ ℤ ≃+ (Fin 2 → ℤ) where
@@ -405,8 +434,6 @@ def ofLex3 : (ℤ ×ₗ (ℤ ×ₗ ℤ)) ≃+ (Fin 3 → ℤ) where
     · by_cases h₁ : n = 1
       · simp [h₁]
       · simp [show n = 2 by lia]
-
-
 
 /-- Swap inputs for a function on a product. -/
 @[simps!]

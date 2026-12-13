@@ -21,7 +21,7 @@ public import VertexAlg.toMathlib.PointwiseSMul
 * `HahnSeries.equivDomain`: The equivalence between Hahn series induced by an order equivalence.
 
 ## TODO
-
+* Refactor HahnModule to be a 1-field structure.
 -/
 
 @[expose] public section
@@ -34,13 +34,14 @@ namespace HahnSeries
 
 variable [PartialOrder Γ] [Zero R]
 @[simp]
-theorem support_of_Subsingleton [Subsingleton R] {x : HahnSeries Γ R} :
+theorem support_of_subsingleton [Subsingleton R] {x : HahnSeries Γ R} :
     x.support = ∅ := by
   simp [Subsingleton.eq_zero x]
 
 open Classical in
-/-- A leading term of a Hahn series is a Hahn series with subsingleton support at minimal-order.
-  This is uniquely defined if `Γ` is a linear order. -/
+/-- The leading term of a nonzero Hahn series `x` is the Hahn series whose support is the minimal
+element of the support of `x`, with the same coefficient. If `x` is zero, then the leading term is
+zero. -/
 noncomputable def leadingTerm (x : HahnSeries Γ R) : HahnSeries Γ R :=
   if h : x = 0 then 0
     else single (x.isWF_support.min (support_nonempty_iff.2 h)) x.leadingCoeff
@@ -370,7 +371,7 @@ def lof (R : Type*) [Semiring R] [AddCommMonoid V] [Module R V] :
   right_inv := congrFun rfl
 
 set_option backward.isDefEq.respectTransparency false in
-/-- HahnModule coefficient-wise map as a HahnSeries-linear map. -/
+/-- HahnModule coefficient-wise map as a linear map. The Hahn-series linear version is `hmap`. -/
 def map {R} [Semiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid U] [Module R U]
     (f : U →ₗ[R] V) :
     HahnModule Γ R U →ₗ[R] HahnModule Γ R V where
@@ -460,7 +461,7 @@ def rightTensorMap {R} [CommSemiring R] [Module R V] [Module R U] :
 
 open TensorProduct in
 set_option backward.isDefEq.respectTransparency false in
-/-- The map that tensors a Hahn series with a module on the right. -/
+/-- The map that tensors a Hahn series with a module on the left. -/
 def leftTensorMap {R} [CommSemiring R] [Module R V] [Module R U] :
     U ⊗[R] HahnModule Γ₁ R V →ₗ[R] HahnModule Γ₁ R (U ⊗[R] V) :=
   TensorProduct.uncurry _ _ _ _
@@ -1959,7 +1960,7 @@ theorem _root_.AddSubmonoid.neg_not_in_closure [IsOrderedAddMonoid Γ] {g g' : �
   exact (lt_self_iff_false 0).mp (lt_of_le_of_lt hgk hg')
 --#find_home AddSubmonoid.neg_not_in_closure --[Mathlib.GroupTheory.Submonoid.Membership]
 
-/-!
+/-
 theorem coeff_one_sub_single_pow_of_neg {g g' : Γ} (hg : 0 ≤ g) (hg' : g' < 0) {r : R} {n : ℕ} :
     ((1 - single g r) ^ n).coeff g' = 0 := by
   by_contra h

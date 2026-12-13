@@ -415,7 +415,7 @@ end
 
 namespace LieAlgebra.PBW
 
-variable {R ι : Type*} [CommRing R] [LinearOrder ι]
+variable {R ι L M σ : Type*} [CommRing R] [LinearOrder ι]
 
 /-- The bracket given by the structure constant -/
 @[implicit_reducible]

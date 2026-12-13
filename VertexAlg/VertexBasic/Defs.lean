@@ -75,7 +75,7 @@ variable {R V : Type*} [CommRing R] [AddCommGroupWithOne V] [VertexAlgebra R V]
 
 lemma apply_nat_unit (v : V) {k : ℤ} (hk : 0 ≤ k) :
     ((VertexAlgebra.Y (R := R) v)[[k]]) (1 : V) = 0 :=
-  ncoeff_zero_if_neg_order_leq VertexAlgebra.Y v 1 k
+  ncoeff_zero_of_neg_order_leq VertexAlgebra.Y v 1 k
     (by simp [VertexAlgebra.unit_comm (R := R) v, hk])
 
 /-- The associativity formula -/
@@ -102,19 +102,19 @@ lemma apply_apply (a b c : V) (m n : ℤ) :
       use Int.toNat (-Y.order (R := R) a c)
       intro i hi
       contrapose! hi
-      have : ((Y (R := R) a)[[i]]) c = 0 := ncoeff_zero_if_neg_order_leq Y a c i (by lia)
+      have : ((Y (R := R) a)[[i]]) c = 0 := ncoeff_zero_of_neg_order_leq Y a c i (by lia)
       simp [this]
   · refine BddAbove.finite <| bddAbove_def.mpr ?_
     use Int.toNat (-n - Y.order (R := R) b c)
     intro i hi
     contrapose! hi
-    have : ((Y (R := R) b)[[n + i]]) c = 0 := ncoeff_zero_if_neg_order_leq Y b c (n + i) (by lia)
+    have : ((Y (R := R) b)[[n + i]]) c = 0 := ncoeff_zero_of_neg_order_leq Y b c (n + i) (by lia)
     simp [this]
   · refine BddAbove.finite <| bddAbove_def.mpr ?_
     use Int.toNat (-Y.order (R := R) a c)
     intro i hi
     contrapose! hi
-    have : ((Y (R := R) a)[[i]]) c = 0 := ncoeff_zero_if_neg_order_leq Y a c i (by lia)
+    have : ((Y (R := R) a)[[i]]) c = 0 := ncoeff_zero_of_neg_order_leq Y a c i (by lia)
     simp [this]
 
 --lemma apply_neg_unit {R V : Type*} [CommRing R] [AddCommGroupWithOne V] [VertexAlgebra R V]

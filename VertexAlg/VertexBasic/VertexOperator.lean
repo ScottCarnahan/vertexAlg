@@ -59,7 +59,7 @@ theorem one_ncoeff_neg_one : (1 : VertexOperator R V) [[-1]] = LinearMap.id := b
     Equiv.symm_apply_apply, HahnSeries.coeff_single_same, LinearMap.id_apply]
 
 theorem one_coeff_zero : HVertexOperator.coeff (1 : VertexOperator R V) 0 = LinearMap.id := by
-  ext; simp
+  ext; simp [-HVertexOperator.coeff_eq_ncoeff]
 
 @[simp]
 theorem one_ncoeff_ne_neg_one {n : ℤ} (hn : n ≠ -1) :
@@ -70,7 +70,7 @@ theorem one_ncoeff_ne_neg_one {n : ℤ} (hn : n ≠ -1) :
 
 theorem one_coeff_of_ne {n : ℤ} (hn : n ≠ 0) :
     HVertexOperator.coeff (1 : VertexOperator R V) n = 0 := by
-  simp [(show -n - 1 ≠ -1 by omega)]
+  simp [-HVertexOperator.coeff_eq_ncoeff, (show -n - 1 ≠ -1 by omega)]
 
 section HasseDerivative
 
@@ -341,7 +341,7 @@ theorem isLocalToOrderLeqAdd (m n : ℕ) (h : IsLocalToOrderLeq A B n) :
     simp_rw [coeff_single_smul, one_smul, vadd_eq_add, neg_add_eq_sub, ← toLex_sub, Prod.mk_sub_mk,
       Int.sub_zero]
     rw [ih k (l-1), ih (k-1) l, sub_smul]
-    simp [coeff_single_smul, neg_add_eq_sub, ← toLex_sub]
+    simp [-HVertexOperator.coeff_eq_ncoeff, coeff_single_smul, neg_add_eq_sub, ← toLex_sub]
 
 theorem isLocal_symm (n : ℕ) (h : IsLocalToOrderLeq A B n) : IsLocalToOrderLeq B A n := by
   intro k l
@@ -559,7 +559,7 @@ theorem coeff_resProdRight_apply (A B : VertexOperator R V) (m n : ℤ) (v : V) 
     (A.resProdRight m B).coeff n v =
       (Int.negOnePow m) • ∑ᶠ i : ℕ, Int.negOnePow i • Ring.choose m i •
         (coeff B (n - m + i)) ((coeff A (-1 - i)) v) := by
-  simp only [resProdRight, Int.reduceNeg, coeff_ResLeft, binomCompRight_apply_coeff]
+  simp only [resProdRight, Int.reduceNeg, coeff_LexResLeft, binomCompRight_apply_coeff]
 
 @[simp]
 theorem resProdRight_apply_ncoeff (A B : VertexOperator R V) (m n : ℤ) (v : V) :
