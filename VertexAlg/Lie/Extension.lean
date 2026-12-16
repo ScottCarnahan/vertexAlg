@@ -82,22 +82,23 @@ lemma ofAlg_ofProd [LieRingModule L M] [LieModule R L M] [IsLieAbelian M] (c : t
 @[simp]
 lemma twoCocycleOf_apply_apply [IsLieAbelian M] (E : Extension R M L) {s : L →ₗ[R] E.L}
     (hs : LeftInverse E.proj s) (x y : L) :
-    (E.twoCocycleOf hs).1 x y = E.toKer.symm ⟨⁅s x, s y⁆ - s ⁅x, y⁆, by simp [hs.eq]⟩ := by
+    (E.twoCocycleOf hs).val x y = E.toKer.symm ⟨⁅s x, s y⁆ - s ⁅x, y⁆, by simp [hs.eq]⟩ := by
   exact (DFunLike.congr_arg E.toKer.symm rfl)
 
 -- remove?
 lemma twoCocycleOf_bracket [IsLieAbelian M] (E : Extension R M L) {s : L →ₗ[R] E.L}
     (hs : LeftInverse E.proj s) (x y : L) :
-    ⁅s x, s y⁆ = s ⁅x, y⁆ + E.toKer ((E.twoCocycleOf hs).1 x y) := by
+    ⁅s x, s y⁆ = s ⁅x, y⁆ + E.toKer ((E.twoCocycleOf hs).val x y) := by
   simp
 
 @[simp]
 lemma twoCocycleOf_ofTwoCocycle [LieRingModule L M] [LieModule R L M] [IsLieAbelian M]
     (c : twoCocycle R L M) :
-    (twoCocycleOf (ofTwoCocycle c) (section_proj_leftInverse c)).1 = c := by
+    (twoCocycleOf (ofTwoCocycle c) (section_proj_leftInverse c)).val = c := by
   ext x y
   simp only [twoCocycleOf_coe_coe, LinearMap.compr₂_apply, LinearMap.coe_mk,
-    section_ofTwoCocycle_apply, AddHom.coe_mk, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    section_ofTwoCocycle_apply, AddHom.coe_mk, LinearEquiv.coe_toLinearMap,
+    LieEquiv.coe_toLinearEquiv, twoCochain_val_apply]
   refine (LinearEquiv.symm_apply_eq (ofTwoCocycle c).toKer.toLinearEquiv).mpr ?_
   refine (Subtype.coe_eq_of_eq_mk ?_).symm
   rw [bracket]
@@ -205,7 +206,7 @@ section Lift
 -/
 @[simps]
 def trivialLift [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L} (hs : LeftInverse E.proj s)
-    {P : LieSubalgebra R M} (hP : ∀ (p q : P), (E.twoCocycleOf hs).1 p q = 0) :
+    {P : LieSubalgebra R M} (hP : ∀ (p q : P), (E.twoCocycleOf hs).val p q = 0) :
     LieSubalgebra R E.L where
   carrier := (s.domRestrict P).range
   add_mem' {a b} ha hb  := by
@@ -224,8 +225,8 @@ def trivialLift [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L} (hs
     obtain ⟨x, hx⟩ := ha
     obtain ⟨y, hy⟩ := hb
     rw [← hx, ← hy]
-    let x' : P := ⟨x.1, SetLike.coe_mem x⟩
-    let y' : P := ⟨y.1, SetLike.coe_mem y⟩
+    let x' : P := ⟨x.val, SetLike.coe_mem x⟩
+    let y' : P := ⟨y.val, SetLike.coe_mem y⟩
     simp_all only [Subtype.forall, LinearMap.domRestrict_apply, LinearMap.range_domRestrict,
       Submodule.map_coe, Set.mem_image, SetLike.mem_coe, LieSubalgebra.mem_toSubmodule]
     use ⁅x', y'⁆
@@ -233,7 +234,7 @@ def trivialLift [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L} (hs
     · exact LieSubalgebra.lie_mem P (SetLike.coe_mem x') (SetLike.coe_mem y')
     · simp only [Subtype.coe_eta, LieSubalgebra.coe_bracket_of_module, ← hx, ← hy, x', y']
       rw [twoCocycleOf_bracket E hs, left_eq_add,
-        hP x.1 (SetLike.coe_mem x) y.1 (SetLike.coe_mem y), map_zero, ZeroMemClass.coe_zero]
+        hP x.val (SetLike.coe_mem x) y.val (SetLike.coe_mem y), map_zero, ZeroMemClass.coe_zero]
 
 lemma domRestrict_section_injective (E : Extension R N M) {s : M →ₗ[R] E.L}
     (hs : LeftInverse E.proj s) (P : LieSubalgebra R M) :
@@ -242,7 +243,7 @@ lemma domRestrict_section_injective (E : Extension R N M) {s : M →ₗ[R] E.L}
 
 lemma domRestrict_proj_injective [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L}
     (hs : LeftInverse E.proj s) {P : LieSubalgebra R M}
-    (hP : ∀ (p q : P), (E.twoCocycleOf hs).1 p q = 0) :
+    (hP : ∀ (p q : P), (E.twoCocycleOf hs).val p q = 0) :
     Injective (E.proj.domRestrict (E.trivialLift hs hP)) := by
   intro x y h
   obtain ⟨x', hx'⟩ := x
@@ -263,7 +264,7 @@ lemma proj_domRestrict (E : Extension R N M) {s : M →ₗ[R] E.L}
 
 lemma domRestrict_section_proj [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L}
     (hs : LeftInverse E.proj s) {P : LieSubalgebra R M}
-    (hP : ∀ (p q : P), (E.twoCocycleOf hs).1 p q = 0) (x : E.trivialLift hs hP) :
+    (hP : ∀ (p q : P), (E.twoCocycleOf hs).val p q = 0) (x : E.trivialLift hs hP) :
     s (E.proj.domRestrict (E.trivialLift hs hP) x) = x := by
   simp only [LinearMap.domRestrict_apply, LieHom.coe_toLinearMap]
   obtain ⟨-, y, hy⟩ := x
@@ -271,7 +272,7 @@ lemma domRestrict_section_proj [IsLieAbelian N] (E : Extension R N M) {s : M →
   rw [hs]
 
 lemma range_eq [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L} (hs : LeftInverse E.proj s)
-    {P : LieSubalgebra R M} (hP : ∀ (p q : P), (E.twoCocycleOf hs).1 p q = 0) (x : P) :
+    {P : LieSubalgebra R M} (hP : ∀ (p q : P), (E.twoCocycleOf hs).val p q = 0) (x : P) :
     s x ∈ E.trivialLift hs hP := by
   simp only [trivialLift, LinearMap.range_domRestrict, Submodule.map_coe, LieSubalgebra.mem_mk_iff',
     Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_image, SetLike.mem_coe,
@@ -281,7 +282,7 @@ lemma range_eq [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L} (hs 
 
 lemma restrict_bijective [IsLieAbelian N] (E : Extension R N M) {s : M →ₗ[R] E.L}
     (hs : LeftInverse E.proj s) {P : LieSubalgebra R M}
-    (hP : ∀ (p q : P), (E.twoCocycleOf hs).1 p q = 0) :
+    (hP : ∀ (p q : P), (E.twoCocycleOf hs).val p q = 0) :
     Bijective (s.restrict (fun x hx ↦ E.range_eq hs hP ⟨x, hx⟩)) := by
   constructor
   · intro x y h

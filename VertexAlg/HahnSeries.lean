@@ -506,6 +506,11 @@ theorem ofFinsupp_smul_coeff {R} [CommSemiring R] [Module R V] (f : AddMonoidAlg
   · intro gh h
     simp
 
+lemma coeff_single_smul_of_addGroup {Γ} [PartialOrder Γ] [AddGroup Γ] [AddAction Γ Γ₁]
+    [IsOrderedCancelVAdd Γ Γ₁] {r : R} {x : HahnModule Γ₁ R V} {a : Γ₁} {b : Γ} :
+    ((of R).symm (HahnSeries.single b r • x)).coeff a = r • ((of R).symm x).coeff (-b +ᵥ a) := by
+  rw [← vadd_neg_vadd b a, coeff_single_smul_vadd, vadd_neg_vadd]
+
 end HahnModule
 
 namespace HahnSeries
@@ -636,14 +641,13 @@ noncomputable def unitSingle [Semiring R] {g : Γ} (hg : IsAddUnit g) {r : R} (h
   val_inv := by simp
   inv_val := by simp
 
-variable {Γ' F : Type*} [PartialOrder Γ'] [AddCommMonoid Γ'] [IsOrderedCancelAddMonoid Γ']
-  [EquivLike F Γ Γ'] [AddMonoidHomClass F Γ Γ'] [OrderIsoClass F Γ Γ']
+variable {Γ' : Type*} [PartialOrder Γ'] [AddCommMonoid Γ'] [IsOrderedCancelAddMonoid Γ']
 
 /-- A ring isomorphism on Hahn series induced by an additive order isomorphism. -/
-def equivDomainRingHom [NonAssocSemiring R] (f : F) :
+def equivDomainRingHom [NonAssocSemiring R] (f : Γ ≃+o Γ') :
     HahnSeries Γ R ≃+* HahnSeries Γ' R where
-  toFun x := equivDomain f x
-  invFun x := (equivDomain f).symm x
+  toFun x := equivDomain f.toOrderIso x
+  invFun x := (equivDomain f.toOrderIso).symm x
   left_inv x := by simp
   right_inv x := by simp
   map_mul' x y := by
@@ -652,17 +656,18 @@ def equivDomainRingHom [NonAssocSemiring R] (f : F) :
   map_add' x y := by simp [equivDomain_eq_embDomain, embDomain_add]
 
 @[simp]
-theorem equivDomainRingHom_apply_apply [NonAssocSemiring R] (f : F) (x : HahnSeries Γ R) (g : Γ') :
+theorem equivDomainRingHom_apply_apply [NonAssocSemiring R] (f : Γ ≃+o Γ') (x : HahnSeries Γ R)
+    (g : Γ') :
     (equivDomainRingHom f x).coeff g = x.coeff (EquivLike.inv f g) := by
   rfl
 
 @[simp]
-theorem equivDomainRingHom'_symm_apply_apply [NonAssocSemiring R] (f : F) (x : HahnSeries Γ' R)
-    (g : Γ) :
+theorem equivDomainRingHom'_symm_apply_apply [NonAssocSemiring R] (f : Γ ≃+o Γ')
+    (x : HahnSeries Γ' R) (g : Γ) :
     ((equivDomainRingHom f).symm x).coeff g = x.coeff (f g) := by
   rfl
 
-instance [Semiring R] (f : F) :
+instance [Semiring R] (f : Γ ≃+o Γ') :
     RingHomCompTriple HahnSeries.C (HahnSeries.equivDomainRingHom (R := R) f).symm.toRingHom
       HahnSeries.C where
   comp_eq := by
@@ -671,52 +676,45 @@ instance [Semiring R] (f : F) :
     by_cases hg : g = 0
     · rw [hg]
       simp
-    · have : (OrderIso.ofClass f) g ≠ 0 := by
+    · have : f.toOrderIso g ≠ 0 := by
         contrapose hg
-        rw [show (OrderIso.ofClass f) g = f g by rfl, ← this] at hg
+        rw [← this] at hg
         exact EmbeddingLike.injective' f hg
       simp [equivDomainRingHom, this, hg]
 
-instance [Semiring R] (f : F) :
+instance [Semiring R] (f : Γ ≃+o Γ') :
     RingHomCompTriple HahnSeries.C (HahnSeries.equivDomainRingHom (R := R) f).toRingHom
       HahnSeries.C where
   comp_eq := by
-    have h : EquivLike.inv f 0 = 0 := EquivLike.inv_apply_eq.mpr (map_zero f).symm
     ext r g
-    by_cases hg : g = 0
-    · simp [h, hg]
-    · have : EquivLike.inv f g ≠ 0 := by
-        contrapose hg
-        rw [← h] at hg
-        exact (EquivLike.right_inv f).injective hg
-      simp [this, hg]
+    by_cases hg : g = 0 <;> simp [hg]
 
 @[simp]
-theorem equivDomainRingHom_single [NonAssocSemiring R] (f : F) (g : Γ) (r : R) :
+theorem equivDomainRingHom_single [NonAssocSemiring R] (f : Γ ≃+o Γ') (g : Γ) (r : R) :
     equivDomainRingHom f (single g r) = single (f g) r := by
   ext g'
   by_cases h : g' = f g
   · simp [h]
-  · have : EquivLike.inv f g' ≠ g := by
+  · have : f.symm g' ≠ g := by
       contrapose h
       exact EquivLike.inv_apply_eq.mp h
     simp [h, this]
 
 @[simp]
-theorem equivDomainRingHom_symm_single [NonAssocSemiring R] (f : F) (g : Γ') (r : R) :
-    (equivDomainRingHom f).symm (single g r) = single (EquivLike.inv f g) r := by
+theorem equivDomainRingHom_symm_single [NonAssocSemiring R] (f : Γ ≃+o Γ') (g : Γ') (r : R) :
+    (equivDomainRingHom f).symm (single g r) = single (f.symm g) r := by
   ext g'
-  by_cases h : f g' = g
-  · have hinv : EquivLike.inv f g = g' := EquivLike.inv_apply_eq.mpr h.symm
-    have : OrderIso.ofClass f g'= f g' := rfl
-    simp [equivDomainRingHom, h, hinv, this]
-  · have : EquivLike.inv f g ≠ g' := by
-      contrapose h
-      rw [← h, EquivLike.apply_inv_apply]
-    simp [h, coeff_single_of_ne this.symm]
+  by_cases h : f.toOrderIso g' = g
+  · have hinv : f.symm g = g' := EquivLike.inv_apply_eq.mpr h.symm
+    simp [equivDomainRingHom, h, hinv]
+  · have hfg' : f g' ≠ g := h
+    have : g' ≠ f.symm g := by
+      contrapose hfg'
+      simp [hfg']
+    simp [coeff_single_of_ne hfg', coeff_single_of_ne this]
 
 @[simp]
-theorem equivDomainRingHom_smul [NonAssocSemiring R] (f : F) (r : R) (x : HahnSeries Γ R) :
+theorem equivDomainRingHom_smul [NonAssocSemiring R] (f : Γ ≃+o Γ') (r : R) (x : HahnSeries Γ R) :
     equivDomainRingHom f (r • x) = r • equivDomainRingHom f x := by
   ext
   simp
@@ -1254,7 +1252,7 @@ variable [LinearOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ] [Comm
 /-- An equiv between finsupp and maps from a finset. -/
 noncomputable def equivMapOnFinsetFinsupp (s : Finset σ) :
     ((i : σ) → i ∈ s → ℕ) ≃ ({i // i ∈ s} →₀ ℕ) where
-  toFun f := Finsupp.equivFunOnFinite.symm (fun i => f i.1 i.2)
+  toFun f := Finsupp.equivFunOnFinite.symm (fun i => f i.val i.property)
   invFun f := fun i hi => (Finsupp.equivFunOnFinite f) ⟨i, hi⟩
   left_inv := congrFun rfl
   right_inv f := by simp

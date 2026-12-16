@@ -54,10 +54,9 @@ def smul_ppow : ℕ+ → R → S := fun n r => r • x^n
 /-- Evaluate a Finsupp `p` on `ℕ+` in the scalar commutative semiring `R` (essentially a polynomial
 with vanishing constant term) at an element `x` in the target object `S` with scalar multiplication
 by `R`. -/
-irreducible_def smnueval : S := p.sum (smul_ppow x)
+@[no_expose] def smnueval : S := p.sum (smul_ppow x)
 
-theorem smnueval_eq_sum : smnueval p x = p.sum (smul_ppow x) := by
-  rw [smnueval_def]
+theorem smnueval_eq_sum : smnueval p x = p.sum (smul_ppow x) := by rfl
 
 theorem smnueval_zero : smnueval (0 : ℕ+ →₀ R ) x = (0 : S) := by
   simp only [smnueval_eq_sum, Finsupp.sum_zero_index]

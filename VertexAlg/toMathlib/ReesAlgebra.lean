@@ -105,7 +105,7 @@ def reesAlgebra1 [AddMonoid ι] [SetLike.GradedMonoid F] :
       exact SetLike.GradedMul.mul_mem (ha j) (hb k)
     · simp [h]
   add_mem' ha hb i := by
-    simp_all only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply]
+    simp_all only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_add]
     exact Submodule.add_mem (F i) (ha i) (hb i)
   algebraMap_mem' r i := by
     by_cases h : i = 0
@@ -133,8 +133,7 @@ def reesIdeal [PartialOrder ι] [AddMonoid ι] [AddLeftStrictMono ι] (F_lt : ι
     Ideal (reesAlgebra1 F) where
   carrier := {f : reesAlgebra1 F | ∀ i, f.val.coeff i ∈ F_lt i}
   add_mem' ha hb i := by
-    simp_all only [Set.mem_ofPred_eq, AddMemClass.coe_add, AddMonoidAlgebra.coeff_add,
-      Finsupp.coe_add, Pi.add_apply]
+    simp_all only [Set.mem_ofPred_eq, AddMemClass.coe_add, AddMonoidAlgebra.coeff_add]
     exact Submodule.add_mem (F_lt i) (ha i) (hb i)
   zero_mem' i := by by_cases h : i = 0 <;> simp [h]
   smul_mem' a b hb i := by

@@ -195,7 +195,7 @@ variable [PartialOrder ι] [AddCommMonoid ι] [IsOrderedCancelAddMonoid ι] [IsR
 
 omit [IsOrderedCancelAddMonoid ι] in
 lemma reesPart_mul_mem [DecidableEq ι] {i j : ι} (a : reesPart F i) (b : reesPart F j) :
-    a.1 * b.1 ∈ reesPart F (i + j) := by
+    a.val * b.val ∈ reesPart F (i + j) := by
   obtain ⟨_, ha⟩ := mem_part_exist_of R (fun i ↦ F i) i a
   obtain ⟨_, hb⟩ := mem_part_exist_of R (fun i ↦ F i) j b
   rw [← ha, ← hb, of_mul_of]
@@ -203,7 +203,7 @@ lemma reesPart_mul_mem [DecidableEq ι] {i j : ι} (a : reesPart F i) (b : reesP
 
 instance [DecidableEq ι] :
     GradedMonoid.GMul (fun (i : ι) ↦ (reesPart F i)) where
-  mul a b := ⟨a.1 * b.1, reesPart_mul_mem F F_lt a b⟩
+  mul a b := ⟨a.val * b.val, reesPart_mul_mem F F_lt a b⟩
 
 noncomputable instance [DecidableEq ι] : GradedAlgebra (reesPart F) where
   one_mem := by
@@ -235,8 +235,8 @@ noncomputable instance [DecidableEq ι] : GradedAlgebra (reesPart F) where
         by_cases hik : i = k
         · rw [← hik, of_eq_same]
         · rw [zero_of_mem_reesPart_of_ne F hik <| (mem_reesPart_iff_exists F i _).mpr
-            (by use x.val i), zero_of_mem_reesPart_of_ne F hik x.2]
-      · simp [of_eq_of_ne i j _ (Ne.symm hij), zero_of_mem_reesPart_of_ne F hij x.2]
+            (by use x.val i), zero_of_mem_reesPart_of_ne F hik x.property]
+      · simp [of_eq_of_ne i j _ (Ne.symm hij), zero_of_mem_reesPart_of_ne F hij x.property]
     | add x y hx hy => simp [hx, hy]
 
 /-- The homogeneous ideal in the Rees algebra whose quotient produces the associated graded
@@ -256,7 +256,7 @@ def reesIdeal [DecidableEq ι] : HomogeneousIdeal (reesPart F) where
       refine sum_mem fun k hk ↦ ?_
       by_cases hijk : j + k = i
       · rw [smul_eq_mul, ← hijk, of_mul_of, of_eq_same]
-        exact mul_mem_f_lt_right F F_lt j k x.2 (h k)
+        exact mul_mem_f_lt_right F F_lt j k x.property (h k)
       · rw [smul_eq_mul, of_mul_of, of_eq_of_ne (j + k) i]
         · exact (Submodule.Quotient.mk_eq_zero (F_lt i)).mp rfl
         · exact Ne.symm hijk
@@ -291,8 +291,12 @@ variable (𝒜 : ι → Submodule R A)
 
 /-- A graded algebra congruence is a ring-theoretic congruence that only relates homogeneous
 elements of the same degree. -/
-structure GradedAlgebraCon (r : A → A → Prop) extends RingCon A where
+structure GradedAlgebraCon extends RingCon A where
   degree : ∀ {i j x y}, x ∈ 𝒜 i → x ≠ 0 → y ∈ 𝒜 j → r x y → i = j
+
+/-- The induced ring-theoretic congruence from a `GradedAlgebraCon`. -/
+add_decl_doc GradedAlgebraCon.toRingCon
+
 
 -- show that quotient by GradedAlgebraCon is graded...
 
@@ -314,7 +318,7 @@ end
 /-- The multiplication on filtered pieces -/
 def filteredMul (i j : ι) : F i →ₗ[R] F j →ₗ[R] F (i + j) where
   toFun x := {
-    toFun y := ⟨x.val * y.val, SetLike.mul_mem_graded x.2 y.2⟩
+    toFun y := ⟨x.val * y.val, SetLike.mul_mem_graded x.property y.property⟩
     map_add' _ _ := by simp [mul_add]
     map_smul' _ _ := by simp }
   map_add' _ _ := by ext; simp [add_mul]
@@ -342,7 +346,7 @@ lemma submodule_le_mulQuotient (i j : ι) :
   ext y
   simp only [mulQuotient, filteredMul, LinearMap.compr₂_apply, LinearMap.coe_mk, AddHom.coe_mk,
     Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-  exact mul_mem_f_lt_left F F_lt i j hx y.2
+  exact mul_mem_f_lt_left F F_lt i j hx y.property
 
 lemma submodule_le_flip_mulQuotient (i j : ι) :
     (F_lt j).submoduleOf (F j) ≤ (mulQuotient F F_lt i j).flip.ker := by
@@ -351,7 +355,7 @@ lemma submodule_le_flip_mulQuotient (i j : ι) :
   simp only [mulQuotient, filteredMul, LinearMap.flip_apply, LinearMap.compr₂_apply,
     LinearMap.coe_mk, AddHom.coe_mk, Submodule.mkQ_apply, LinearMap.zero_apply,
     Submodule.Quotient.mk_eq_zero]
-  exact mul_mem_f_lt_right F F_lt i j y.2 hx
+  exact mul_mem_f_lt_right F F_lt i j y.property hx
 
 @[simps]
 noncomputable instance : GradedMonoid.GMul (gradedPart F F_lt) where

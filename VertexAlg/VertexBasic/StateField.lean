@@ -6,6 +6,7 @@ Authors: Scott Carnahan
 module
 
 public import VertexAlg.VertexBasic.VertexOperator
+public import Mathlib.Algebra.Group.Action.Defs
 
 /-!
 # Vertex products
@@ -181,7 +182,13 @@ lemma borcherdsSum₁_eq (a b c : V) (r s t : ℤ) :
         (HahnSeries.toOrderTopSubOnePos (HahnSeries.orderTop_sub_pos (g := toLex ((1 : ℤ), -1))
           (by decide) (-1 : R)) ^ r) • vertexProduct.iterate R V V V V V Y Y a b c))
       (toLex (s, t)) := by
-    simp [borcherdsSum₁, vertexProduct.iterate]
+    simp only [borcherdsSum₁, Int.reduceNeg, HahnSeries.single_neg, vertexProduct.iterate,
+      LinearMap.coe_mk, AddHom.coe_mk]
+    rw [HahnModule.coeff_single_smul_of_addGroup]
+    simp only [Int.reduceNeg, vadd_eq_add, one_smul]
+    rw [← toLex_neg, ← toLex_add]
+    simp only [Int.reduceNeg, Prod.neg_mk, neg_zero, Prod.mk_add_mk, zero_add]
+
     sorry
 -/
 

@@ -663,7 +663,7 @@ lemma resProdRight_hasseDeriv_left (m : ℕ) (k : ℤ) (A B : VertexOperator R V
     simp only [Module.End.smul_def, map_zsmul_unit, LinearMap.map_smul_of_tower,
       zsmul_eq_mul, Pi.smul_apply, Pi.mul_apply, Pi.intCast_apply, LinearMap.smul_apply,
       mul_apply_eq_comp, resProdRight_apply_ncoeff, intCast_apply_eq_smul]
-    rw [← smul_assoc _ (k - m).negOnePow, Units.smul_eq_mul, ← Int.negOnePow_add, add_sub_cancel]
+    rw [← smul_assoc _ (k - m).negOnePow, smul_eq_mul, ← Int.negOnePow_add, add_sub_cancel]
     congr 1
     rw [smul_finsum' _ (finite_supp_ncoeff_ncoeff_right n (k - m) A B v), finsum_congr]
     intro i
@@ -672,7 +672,7 @@ lemma resProdRight_hasseDeriv_left (m : ℕ) (k : ℤ) (A B : VertexOperator R V
     rw [show -(i + m : ℕ) - 1 + (m : ℤ) = - (i + 1) by omega, Ring.choose_neg, show
       (i : ℤ) + 1 + m - 1 = (m + i : ℕ) by omega, smul_comm (Ring.choose k (i + m)), smul_assoc,
       ← smul_assoc (Ring.choose _ m), Ring.choose_natCast, add_comm m i, natCast_zsmul,
-      Ring.choose_add_smul_choose', smul_comm (Ring.choose k m), ← smul_assoc, Units.smul_eq_mul,
+      Ring.choose_add_smul_choose', smul_comm (Ring.choose k m), ← smul_assoc, smul_eq_mul,
       ← Int.negOnePow_sub, Nat.cast_add, Int.add_sub_cancel, ← smul_assoc (Ring.choose k m)]
     congr 2
     abel_nf
@@ -717,7 +717,7 @@ theorem resProd_nat_one_right_apply (n : ℕ) (A : VertexOperator R V) :
     · rw [show n + (-m - 1) - (n - m).toNat = -1 by omega, one_ncoeff_neg_one, LinearMap.map_zero,
         Pi.zero_apply, LinearMap.zero_apply, sub_eq_zero, ← smul_assoc (n : ℤ).negOnePow]
       congr 2
-      · rw [Units.smul_eq_mul, ← Int.negOnePow_add, Int.negOnePow_eq_iff]
+      · rw [smul_eq_mul, ← Int.negOnePow_add, Int.negOnePow_eq_iff]
         grind
       · rw [Ring.choose_natCast, Ring.choose_natCast]
         refine Int.ofNat_inj.mpr ?_

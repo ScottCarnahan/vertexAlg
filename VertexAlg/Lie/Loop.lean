@@ -207,7 +207,7 @@ lemma support_toFinsupp_mapMonomialLieHom {B : Type*} [AddCommMonoid A] [AddComm
     induction x using AddMonoidAlgebra.induction_linear with
     | zero => simp at ha
     | add x z h1 h2 =>
-      rw [TensorProduct.add_tmul, map_add, map_add, Finsupp.add_apply] at ha
+      rw [TensorProduct.add_tmul, map_add, map_add] at ha
       obtain (h|h) := ne_zero_or_ne_zero_of_add ha
       · exact h1 h
       · exact h2 h
@@ -216,7 +216,7 @@ lemma support_toFinsupp_mapMonomialLieHom {B : Type*} [AddCommMonoid A] [AddComm
       use m
       exact ha.1.symm
   | add x y h1 h2 =>
-    rw [map_add, map_add, Finsupp.add_apply] at ha
+    rw [map_add, map_add] at ha
     obtain (h|h) := ne_zero_or_ne_zero_of_add ha
     · exact h1 h
     · exact h2 h
@@ -239,12 +239,12 @@ lemma add_finsupp {α A : Type*} [AddMonoid A] {f g : α → A} (hf : Finite f.s
     (hg : Finite g.support) :
     Finsupp.ofSupportFinite f hf + Finsupp.ofSupportFinite g hg =
       Finsupp.ofSupportFinite (f + g) (finite_support_add hf hg) := by
-  ext; simp [Finsupp.add_apply]; rfl
+  ext; simp; rfl
 --#find_home! add_finsupp --[Mathlib.Algebra.Group.Finsupp]
 
 lemma finite_support_bracket [AddCancelCommMonoid A] (a : A) (x y : A →₀ L) :
-    Finite (fun (k : Set.antidiagonal Set.univ Set.univ a) ↦ ⁅x k.1.1, y k.1.2⁆).support := by
-  refine Set.Finite.of_finite_image (f := fun k ↦ k.1.1) ?_ ?_
+    Finite (fun (k : Set.antidiagonal Set.univ Set.univ a) ↦ ⁅x k.val.1, y k.val.2⁆).support := by
+  refine Set.Finite.of_finite_image (f := fun k ↦ k.val.1) ?_ ?_
   · refine Set.Finite.subset (Finite.of_fintype x.support) ?_
     simp only [Set.image_subset_iff, Function.support_subset_iff, ne_eq, Set.mem_preimage,
       SetLike.mem_coe, Finsupp.mem_support_iff, Subtype.forall, Set.mem_antidiagonal,
@@ -257,9 +257,10 @@ lemma finite_support_bracket [AddCancelCommMonoid A] (a : A) (x y : A →₀ L) 
 /-- This needs to be generalized: replace Lie bracket with any bilinear map. -/
 lemma finite_support_finsum_bracket [AddCommMonoid A] (x y : A →₀ L) :
     Finite (fun (a : A) ↦
-      ∑ᶠ (k : Set.antidiagonal Set.univ Set.univ a), ⁅x k.1.1, y k.1.2⁆).support := by
-  refine Set.Finite.subset (s := Set.range (fun (k : x.support × y.support) ↦ k.1.1 + k.2.1)) ?_ ?_
-  · exact Set.finite_range fun (k : x.support × y.support) ↦ k.1.1 + k.2.1
+      ∑ᶠ (k : Set.antidiagonal Set.univ Set.univ a), ⁅x k.val.1, y k.val.2⁆).support := by
+  refine Set.Finite.subset
+    (s := Set.range (fun (k : x.support × y.support) ↦ k.1.val + k.2.val)) ?_ ?_
+  · exact Set.finite_range fun (k : x.support × y.support) ↦ k.1.val + k.2.val
   · intro n hn
     rw [Function.mem_support, ← finsum_mem_univ] at hn
     obtain ⟨k, _, hk⟩ := exists_ne_zero_of_finsum_mem_ne_zero hn
@@ -481,7 +482,7 @@ lemma twoCocycleOf_extension [CommRing A] [HasUniqueDiv R] [Algebra A R]
     (Φ : LinearMap.BilinForm R L) (hΦ : LinearMap.BilinForm.lieInvariant L Φ)
     (hΦs : LinearMap.BilinForm.IsSymm Φ) :
     ((LieAlgebra.LoopAlgebra.extension R A L Φ hΦ hΦs).twoCocycleOf
-    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).1 =
+    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).val =
     twoCocycleOfBilinear R A L Φ hΦ hΦs := by
   dsimp only [extension]
   rw [Extension.twoCocycleOf_ofTwoCocycle]
@@ -496,7 +497,7 @@ lemma twoCocycle_apply_single_single [HasUniqueDiv R] (Φ : LinearMap.BilinForm 
     (hΦ : LinearMap.BilinForm.lieInvariant L Φ)
     (hΦs : LinearMap.BilinForm.IsSymm Φ) {a b : A} (h : -b ≠ a) (r s : R) (x y : L) :
     ((LieAlgebra.LoopAlgebra.extension R A L Φ hΦ hΦs).twoCocycleOf
-    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).1
+    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).val
     ((AddMonoidAlgebra.single a r) ⊗ₜ x) ((AddMonoidAlgebra.single b s) ⊗ₜ y) = 0 := by
   simp [twoCocycleOf_extension, Finsupp.single_eq_of_ne h]
 
@@ -505,7 +506,7 @@ lemma twoCocycle_apply_single [HasUniqueDiv R] (Φ : LinearMap.BilinForm R L)
     (hΦs : LinearMap.BilinForm.IsSymm Φ) {a : A} {p : loopAlgebra R A L}
     (h : ∀ b ∈ (toFinsupp R A L p).support, -b ≠ a) (r : R) (x : L) :
     ((LieAlgebra.LoopAlgebra.extension R A L Φ hΦ hΦs).twoCocycleOf
-    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).1
+    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).val
     ((AddMonoidAlgebra.single a r) ⊗ₜ x) p = 0 := by
   induction p using TensorProduct.inductionOn with
   | tmul x y =>
@@ -543,7 +544,7 @@ lemma twoCocycle_apply_apply_zero [HasUniqueDiv R] (Φ : LinearMap.BilinForm R L
     (hΦs : LinearMap.BilinForm.IsSymm Φ) (p q : loopAlgebra R A L)
     (hpq : ∀ a ∈ (toFinsupp R A L p).support, ∀ b ∈ (toFinsupp R A L q).support, -b ≠ a ∨ a = 0) :
     ((LieAlgebra.LoopAlgebra.extension R A L Φ hΦ hΦs).twoCocycleOf
-    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).1
+    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R A L Φ hΦ hΦs))).val
     p q = 0 := by
   simp only [twoCocycleOf_extension, twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply,
     residuePairing_apply_apply, EmbeddingLike.map_eq_zero_iff]
@@ -562,7 +563,7 @@ lemma twoCocycle_nat [HasUniqueDiv R] (Φ : LinearMap.BilinForm R L)
     (hΦ : LinearMap.BilinForm.lieInvariant L Φ)
     (hΦs : LinearMap.BilinForm.IsSymm Φ) (p q : loopAlgebra R ℕ L) :
     ((LieAlgebra.LoopAlgebra.extension R ℤ L Φ hΦ hΦs).twoCocycleOf
-    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R ℤ L Φ hΦ hΦs))).1
+    (LieAlgebra.Extension.section_proj_leftInverse (twoCocycleOfBilinear R ℤ L Φ hΦ hΦs))).val
     (mapMonomialLieHom R L (Nat.castAddMonoidHom ℤ) p)
     (mapMonomialLieHom R L (Nat.castAddMonoidHom ℤ) q) = 0 := by
   refine twoCocycle_apply_apply_zero R L Φ hΦ hΦs

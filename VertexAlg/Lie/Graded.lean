@@ -30,23 +30,23 @@ instance instZeroPullbackCoeZeroHom [Zero L] [Zero M] (f : ZeroHom L M) [Zero N]
 
 @[simp]
 lemma zero_coe [Zero L] [Zero M] (f : ZeroHom L M) [Zero N] (g : ZeroHom N M) :
-    (0 : Function.Pullback f g).1 = 0 :=
+    (0 : Function.Pullback f g).val = 0 :=
   rfl
 
 instance instAddPullbackCoeAddMonoidHom [AddMonoid L] [AddMonoid M] (f : L →+ M) [AddMonoid N]
     (g : N →+ M) :
     Add (Function.Pullback f g) where
-  add x y := ⟨x.1 + y.1, by simp [x.2, y.2]⟩
+  add x y := ⟨x.val + y.val, by simp [x.property, y.property]⟩
 
 @[simp]
 lemma add_coe [AddMonoid L] [AddMonoid M] {f : L →+ M} [AddMonoid N] {g : N →+ M}
     (x y : Function.Pullback f g) :
-    (x + y).1 = x.1 + y.1 :=
+    (x + y).val = x.val + y.val :=
   rfl
 
 lemma nsmul_mem_pullback [AddMonoid L] [AddMonoid M] {f : L →+ M} [AddMonoid N] {g : N →+ M}
     (x : Function.Pullback f g) (n : ℕ) :
-    f (n • x.1).1 = g (n • x.1).2 := by
+    f (n • x.val).1 = g (n • x.val).2 := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -60,7 +60,7 @@ instance instAddMonoidPullbackCoeAddMonoidHom [AddMonoid L] [AddMonoid M] (f : L
   zero := ⟨0, by simp⟩
   zero_add _ := by ext <;> simp [zero_add]
   add_zero _ := by ext <;> simp
-  nsmul n x := ⟨n • x.1, nsmul_mem_pullback x n⟩
+  nsmul n x := ⟨n • x.val, nsmul_mem_pullback x n⟩
   nsmul_zero n := by
     simp only [(· • ·), SMul.smul]
     simp only [nsmul_eq_smul, zero_nsmul]
@@ -87,26 +87,26 @@ namespace Pullback
 
 instance : Zero (f.Pullback g) where zero := ⟨0, by simp⟩
 
-@[simp] lemma zero_coe : (0 : f.Pullback g).1 = 0 := rfl
+@[simp] lemma zero_coe : (0 : f.Pullback g).val = 0 := rfl
 --#find_home! zero_module_coe --[Mathlib.Algebra.Module.LinearMap.Defs]
 
 instance : Add (f.Pullback g) where
-  add x y := ⟨x.1 + y.1, by simp [x.2, y.2]⟩
+  add x y := ⟨x.val + y.val, by simp [x.property, y.property]⟩
 
-@[simp] lemma add_coe (x y : f.Pullback g) : (x + y).1 = x.1 + y.1 := rfl
+@[simp] lemma add_coe (x y : f.Pullback g) : (x + y).val = x.val + y.val := rfl
 
 lemma nsmul_mem_pullback (x : f.Pullback g) (n : ℕ) :
-    f (n • x.1).1 = g (n • x.1).2 := by
+    f (n • x.val).1 = g (n • x.val).2 := by
   induction n with
   | zero => simp
-  | succ n ih => simp [x.2]
+  | succ n ih => simp [x.property]
 
 instance : AddCommMonoid (f.Pullback g) where
   add_assoc _ _ _ := by ext <;> simp [add_assoc]
   zero := ⟨0, by simp⟩
   zero_add _ := by ext <;> simp [zero_add]
   add_zero _ := by ext <;> simp
-  nsmul n x := ⟨n • x.1, nsmul_mem_pullback x n⟩
+  nsmul n x := ⟨n • x.val, nsmul_mem_pullback x n⟩
   nsmul_zero n := by
     simp only [(· • ·), SMul.smul]
     simp only [nsmul_eq_smul, zero_nsmul]
@@ -117,9 +117,9 @@ instance : AddCommMonoid (f.Pullback g) where
   add_comm _ _ := by ext <;> simp [add_comm]
 
 instance : SMul R (f.Pullback g) where
-  smul r x := ⟨(r • x.1.1, r • x.1.2), by simp [x.2]⟩
+  smul r x := ⟨(r • x.val.1, r • x.val.2), by simp [x.property]⟩
 
-@[simp] lemma smul_coe (r : R) (x : f.Pullback g) : (r • x).1 = r • x.1 := rfl
+@[simp] lemma smul_coe (r : R) (x : f.Pullback g) : (r • x).val = r • x.val := rfl
 --#find_home! smul_coe --[Mathlib.Algebra.Module.LinearMap.Defs]
 
 instance : Module R (f.Pullback g) where
@@ -142,7 +142,7 @@ lemma fst_injective (hg : Function.Injective g) : Function.Injective (fst f g) :
   simp only [fst_apply] at h
   ext
   · exact h
-  · exact hg (by rw [← x.2, h, y.2])
+  · exact hg (by rw [← x.property, h, y.property])
 
 lemma fst_surjective (hg : Function.Surjective g) : Function.Surjective (fst f g) := by
   intro x
@@ -164,7 +164,7 @@ lemma snd_injective (hf : Function.Injective f) : Function.Injective (snd f g) :
   intro x y h
   simp only [snd_apply] at h
   ext
-  · exact hf (by rw [x.2, h, y.2])
+  · exact hf (by rw [x.property, h, y.property])
   · exact h
 
 lemma snd_surjective (hf : Function.Surjective f) : Function.Surjective (snd f g) := by
@@ -198,10 +198,8 @@ variable [Semiring R] [AddCommMonoid L] [Module R L] [AddCommMonoid M] [Module R
 /-- The pullback of an isomorphism along a linear map is an isomorphism. -/
 noncomputable def PullbackSnd (f : L ≃ₗ[R] M) (g : N →ₗ[R] M) :
     f.toLinearMap.Pullback g ≃ₗ[R] N :=
-  LinearEquiv.ofBijective (LinearMap.Pullback.snd f.toLinearMap g) (by
-    refine LinearMap.Pullback.snd_bijective ?_
-    rw [LinearEquiv.coe_coe]
-    exact LinearEquiv.bijective f)
+  LinearEquiv.ofBijective (LinearMap.Pullback.snd f.toLinearMap g)
+    (LinearMap.Pullback.snd_bijective <| LinearEquiv.bijective f)
 
 @[simp]
 lemma pullbackSnd_symm_apply (f : L ≃ₗ[R] M) (g : N →ₗ[R] M) (x : N) :
@@ -211,10 +209,8 @@ lemma pullbackSnd_symm_apply (f : L ≃ₗ[R] M) (g : N →ₗ[R] M) (x : N) :
 /-- The pullback of an isomorphism along a linear map is an isomorphism. -/
 noncomputable def PullbackFst (f : L →ₗ[R] M) (g : N ≃ₗ[R] M) :
     f.Pullback g.toLinearMap ≃ₗ[R] L :=
-  LinearEquiv.ofBijective (LinearMap.Pullback.fst f g.toLinearMap) (by
-    refine LinearMap.Pullback.fst_bijective ?_
-    rw [LinearEquiv.coe_coe]
-    exact LinearEquiv.bijective g)
+  LinearEquiv.ofBijective (LinearMap.Pullback.fst f g.toLinearMap)
+    (LinearMap.Pullback.fst_bijective <| LinearEquiv.bijective g)
 
 @[simp]
 lemma pullbackFst_symm_apply (f : L →ₗ[R] M) (g : N ≃ₗ[R] M) (x : L) :

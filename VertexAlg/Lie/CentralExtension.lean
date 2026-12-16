@@ -236,8 +236,9 @@ def twoCocycleOfSplitting : twoCocycle R M N where
       simp }
   property := by
     ext x y z
-    simp only [d₂₃_apply, ← twoCochain_val_apply, LinearMap.compr₂_apply, LinearEquiv.coe_coe,
-      trivial_lie_zero, sub_self, add_zero, zero_sub, LinearMap.zero_apply]
+    simp only [d₂₃_apply, ← twoCochain_val_apply, LinearMap.compr₂_apply,
+      LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, trivial_lie_zero, sub_self, add_zero,
+      zero_sub, LinearMap.zero_apply]
     rw [← map_neg, ← map_add, ← map_sub]
     refine (E.toKer.symm.map_eq_zero_iff E.toKer.symm.injective).mpr ?_
     simp only [twoCocycleOfSplittingAux, LinearMap.coe_mk, AddHom.coe_mk, lie_lie, map_sub]
@@ -307,11 +308,10 @@ lemma coboundary_of_two_splitting {s₁ s₂ : M →ₗ[R] E.L}
     (E.twoCocycleOfSplitting hE hs₁) - d₁₂ R M N (E.oneCochainOfTwoSplitting hs₁ hs₂) =
     (E.twoCocycleOfSplitting hE hs₂) := by
   ext
-  simp only [AddSubgroupClass.coe_sub, LinearMap.sub_apply, d₁₂_apply_coe_apply_apply,
+  simp only [AddSubgroupClass.coe_sub, LinearMap.sub_apply, twoCochain_val_apply, d₁₂_apply_apply,
     oneCochainOfTwoSplitting_apply, trivial_lie_zero, sub_self, zero_sub, sub_neg_eq_add]
-  rw [twoCochain_val_apply, twoCocycleOfSplitting_apply_apply, twoCochain_val_apply,
-    twoCocycleOfSplitting_apply_apply]
-  rw [← map_add, EquivLike.apply_eq_iff_eq, AddMemClass.mk_add_mk]
+  rw [twoCocycleOfSplitting_apply_apply, twoCocycleOfSplitting_apply_apply, ← map_add,
+    EquivLike.apply_eq_iff_eq, AddMemClass.mk_add_mk]
   exact Subtype.mk_eq_mk.mpr (by simp [E.bracket_eq_of_two_splitting hE hs₁ hs₂])
 
 omit [LieRingModule M N] [LieModule R M N] [LieModule.IsTrivial M N] in
@@ -319,7 +319,7 @@ lemma proj_comp_equiv_comp_section (E E' : Extension R N M) (e : Equiv E E') {s 
     (hs : Function.LeftInverse E.proj s) :
     Function.LeftInverse E'.proj (e.toLieEquiv ∘ₗ s) := by
   intro x
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     Function.comp_apply]
   rw [← LieEquiv.coe_toLieHom, ← LieHom.comp_apply, Equiv.proj_comm, hs]
 /-!

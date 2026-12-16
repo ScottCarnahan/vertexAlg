@@ -39,7 +39,7 @@ theorem coeff_eval₂_pUnit {R : Type*} [CommSemiring R] (p : R[X]) (d : PUnit �
   rw [eval₂_eq_sum_range, coeff_sum, Finset.sum_eq_single (d ())]
   · simp [coeff_X_pow, (unique_single d).symm]
   · intro j _ hj
-    have : ¬ Finsupp.single PUnit.unit j = d := fun h ↦ by simp [← h] at hj
+    have : ¬ d = Finsupp.single PUnit.unit j := fun h ↦ by simp [h] at hj
     simp [coeff_X_pow, this]
   · intro hd
     simp [coeff_eq_zero_of_natDegree_lt (by simpa [Finset.mem_range, not_lt] using hd)]
@@ -92,7 +92,7 @@ noncomputable def shiftEquiv (h : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPoly
   right_inv f := by simpa [comp_aeval_apply] using aeval_X_left_apply f
   map_mul' x y := map_mul _ x y
   map_add' x y := map_add _ x y
-  commutes' r := by simp
+  map_smul' _ _ := by simp
 --#find_home! shiftEquiv --[Mathlib.Algebra.MvPolynomial.CommRing]
 
 /-
@@ -271,8 +271,9 @@ lemma choose_support [DecidableEq σ] (i : σ) (n : ℕ) :
     (Ring.choose (X i : MvPolynomial σ ℚ) n).support ⊆
       Finset.image (fun d ↦ Finsupp.single i d) (Finset.range (n + 1)) := by
   intro g hg
-  simp only [choose_eq, uniqueAlgEquiv_symm_apply, mem_support_iff, coeff_smul, smul_eq_mul, ne_eq,
-    mul_eq_zero, inv_eq_zero, Nat.cast_eq_zero, not_or] at hg
+  simp only [choose_eq, uniqueAlgEquiv_symm_apply, PUnit.default_eq_unit, mem_support_iff,
+    coeff_smul, smul_apply, smul_eq_mul, ne_eq, mul_eq_zero, inv_eq_zero, Nat.cast_eq_zero,
+    not_or] at hg
   let h := hg.2
   rw [← ne_eq, ← mem_support_iff, support_rename_of_injective (fun ⦃_ _⦄ ↦ congrFun rfl),
     Finset.mem_image] at h
@@ -288,8 +289,7 @@ lemma choose_support [DecidableEq σ] (i : σ) (n : ℕ) :
   · rw [← hd₂]
     ext j
     by_cases hij : i = j
-    · simp only [hij, Finsupp.single_eq_same, Finsupp.mapDomain, Finsupp.sum,
-        Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_eq_same]
+    · simp only [hij, single_eq_same, Finsupp.mapDomain, Finsupp.sum, sum_apply]
       rw [Finset.sum_eq_single () (fun _ _ h ↦ (by simp at h))]
       exact fun h ↦ Finsupp.notMem_support_iff.mp h
     · simp [hij, Finsupp.mapDomain]
@@ -318,13 +318,9 @@ lemma degree_choose (m : MonomialOrder σ) (i : σ) (n : ℕ) :
       · refine m.ne_zero_of_degree_ne_zero ?_
         rw [ih]
         exact Finsupp.single_ne_zero.mpr hn
-      · simp only [Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_natCast, map_sub,
-        rename_X, map_natCast, ne_eq]
-        refine ne_zero_iff.mpr ?_
+      · refine ne_zero_iff.mpr ?_
         use 0
-        rw [coeff_sub, sub_ne_zero, coeff_zero_X, ← map_natCast' (monomial 0) rfl n, monomial_zero',
-          coeff_zero_C]
-        exact Ne.symm <| (Nat.cast_ne_zero (R := ℚ)).mpr hn
+        simpa using hn
 
 lemma leadingCoeff_choose (m : MonomialOrder σ) (i : σ) (n : ℕ) :
     m.leadingCoeff (Ring.choose (X i : MvPolynomial σ ℚ) n) = (n.factorial : ℚ)⁻¹ := by
@@ -342,19 +338,16 @@ lemma leadingCoeff_choose (m : MonomialOrder σ) (i : σ) (n : ℕ) :
     simp only [PUnit.default_eq_unit, Polynomial.eval₂_mul, Polynomial.eval₂_sub,
       Polynomial.eval₂_X, Polynomial.eval₂_natCast, map_mul, map_sub, rename_X, map_natCast]
     refine MonomialOrder.Monic.mul ih ?_
-    simp only [MonomialOrder.Monic, MonomialOrder.leadingCoeff, coeff_sub]
+    simp only [MonomialOrder.Monic, MonomialOrder.leadingCoeff, AddMonoidAlgebra.coeff_sub]
     have : m.degree (n : MvPolynomial σ ℚ) = 0 := by
       rw [MonomialOrder.degree_eq_zero_iff_totalDegree_eq_zero, ← map_natCast' (monomial 0) rfl n,
         monomial_zero', totalDegree_C]
     classical
     rw [sub_eq_add_neg, sub_eq_add_neg, MonomialOrder.degree_add_of_lt, MonomialOrder.degree_X,
-      coeff_X, MonomialOrder.coeff_eq_zero_of_lt (m := m), Rat.neg_zero, Rat.add_zero]
+      add_apply, coeff_X, MonomialOrder.coeff_eq_zero_of_lt (m := m), Rat.add_zero]
     · simp
-    · rw [this, AddEquiv.map_zero, MonomialOrder.toSyn_lt_iff_ne_zero]
-      exact (AddEquiv.map_ne_zero_iff m.toSyn).mpr <| Finsupp.single_ne_zero.mpr Nat.one_ne_zero
-    · rw [MonomialOrder.degree_neg, this, MonomialOrder.degree_X, AddEquiv.map_zero,
-        MonomialOrder.toSyn_lt_iff_ne_zero]
-      exact (AddEquiv.map_ne_zero_iff m.toSyn).mpr <| Finsupp.single_ne_zero.mpr Nat.one_ne_zero
+    · simp [single_eq_monomial, this, MonomialOrder.toSyn_lt_iff_ne_zero]
+    · simp [this, MonomialOrder.degree_X, MonomialOrder.toSyn_lt_iff_ne_zero]
 
 lemma leadingCoeff_prod_choose (m : MonomialOrder σ) (n : σ →₀ ℕ) :
     m.leadingCoeff (∏ i ∈ n.support, Ring.choose (X i : MvPolynomial σ ℚ) (n i)) =
@@ -431,7 +424,7 @@ theorem degreeOf_leadingTermOf (n : σ) (p : MvPolynomial σ R) :
       · intro b hbp hbk
         by_cases h : k n = b n
         · classical
-          simp [h, coeff_monomial, hbk]
+          simp [h, coeff_monomial, hbk.symm]
         · simp [h]
       · intro hkp
         classical
@@ -463,8 +456,8 @@ theorem leadingTermOf_mul_X (i j : σ) (f : MvPolynomial σ R) [Nontrivial R] :
       ext b
       simp [h, this, monomial_add_single, add_comm (a i)]
     · by_cases hij : i = j
-      · simp only [← hij, h, ↓reduceIte, zero_mul, Finsupp.coe_add, Pi.add_apply, single_eq_same,
-        coeff_mul_X, right_eq_ite_iff]
+      · simp only [h, ↓reduceIte, ← hij, zero_mul, add_apply, single_eq_same, coeff_mul_X,
+        right_eq_ite_iff]
         have : degreeOf i (f * X i) ≠ a i + 1 := by
           contrapose h
           rw [← pow_one (X i), degreeOf_mul_X_self_pow_eq_add_of_ne_zero] at h
